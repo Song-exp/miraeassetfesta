@@ -7647,6 +7647,40 @@ def ensure_coupon_type_split(sql: str, question: str) -> tuple[str, bool]:
 _TIE_AXES = ("applied_yield", "after_tax_yield", "corp_pretax_yield", "buy_yield", "srfc_irt",
              "mat_dt", "remaining_days", "dur", "eval_price", "isu_bal_amt")
 _ORDER_CLAUSE = re.compile(r"\bORDER\s+BY\s+(.+?)(?=\s+\bLIMIT\b|$)", re.I | re.S)
+def resolve_ordinal_order_by(sql: str) -> tuple[str, bool]:
+    """ORDER BY 의 서수(`ORDER BY 3 DESC, 1`)를 SELECT n번째 항으로 되돌린다 — 별칭이 있으면 별칭, 없으면 식. (SQL, 바꿨는지)
+
+    2026-09-06 #84 하이일드 실측 — HCX 가 `ORDER BY 3 DESC` 로 쓰자 대표행(`ensure_bond_representative`)·동률 2차키
+    (`_ORDER_FIRST_COL`)·근거컬럼(`_BOND_YIELD_SORT`)·머리줄 정렬축 가드 넷이 전부 컬럼명을 요구해 한꺼풀에 비켜갔다.
+    #74(TRIM 감쌈)·#76(`SELECT *`)과 같은 부류 — **SQL 표기 변이가 정규식 가드를 우회**한다. 가드마다 서수를 가르치지
+    않고 사슬 맨 앞에서 표기를 하나로 만든다(펀드 U14 와 같은 처방: 정렬축은 이름으로 보인다).
+    불개입: 단일 SELECT 아님(UNION·서브쿼리 — 가지마다 항목 수가 다르다) · n 이 항목 수 밖(원문 유지 → 검사기가 기각) ·
+    컬럼명 표기(멱등).
+    """
+    if not _single_select(sql) or re.search(r"\(\s*select\b", sql, re.I):
+        return sql, False
+    frm = re.search(r"\bfrom\b", sql, re.I)
+    m_sel = _SELECT_HEAD.match(sql)
+    m_ob = _ORDER_BY_TERMS.search(sql)
+    if not (frm and m_sel and m_ob) or m_ob.start() < frm.start():
+        return sql, False
+    items = []
+    for it in _split_select_items(sql[m_sel.end():frm.start()]):
+        ma = _ITEM_ALIAS.match(it.strip())
+        items.append(ma.group(2) if ma else it.strip())
+    out_terms, changed = [], False
+    for term in m_ob.group(1).split(","):
+        t = term.strip()
+        mk = re.match(r"^(\d+)(\s+(?:asc|desc))?$", t, re.I)
+        if mk and 1 <= int(mk.group(1)) <= len(items):
+            t = items[int(mk.group(1)) - 1] + (mk.group(2) or "")
+            changed = True
+        out_terms.append(t)
+    if not changed:
+        return sql, False
+    return sql[:m_ob.start(1)] + " " + ", ".join(out_terms) + " " + sql[m_ob.end(1):].lstrip(), True
+
+
 _ORDER_FIRST_COL = re.compile(r"^\s*(?:MAX|MIN)?\s*\(?\s*([A-Za-z_]\w*)", re.I)
 TIE_BREAK_NOTE = "동률은 신용등급 높은 순 → 만기 이른 순으로 정렬했습니다(정렬축 규칙)."
 # 조립기가 "동률을 무엇으로 갈랐다" 를 말해도 되는지 — 2차 키가 실제로 SQL 에 붙어 있을 때만
@@ -13296,6 +13330,12 @@ def answer_question(
     sql, table_fixed = normalize_table_names(sql)
     if table_fixed:
         step("[Guard] 테이블명 교정 — 화이트리스트 밖 테이블이 채권 전용 컬럼과 함께 쓰여 domestic_bonds 로 교체 (2026-08-31 저녁 'bonds_master' 환각으로 기각→무응답 실측)")
+    if "domestic_bonds" in sql:
+        sql, ord_fixed = resolve_ordinal_order_by(sql)
+        if ord_fixed:
+            step("[Guard] 서수 ORDER BY 정규화 — ORDER BY n 을 SELECT n번째 항(별칭·식)으로 되돌려 뒤의 대표행·2차키·근거컬럼·머리줄 "
+                 "가드가 컬럼명을 보게 한다 (2026-09-06 #84 하이일드: ORDER BY 3 DESC 가 가드 넷을 한꺼풀에 우회)")
+
     if len(tables) != 1:
         # 🔴 SQL 사후 라우팅 보정 (2026-09-02 R7 재검) — 라우터가 못 잡는 표현형(오타·외래어·띄어쓰기)으로 미특정이
         #    됐어도 HCX 가 FROM 을 하나로 정했으면 그 상품군이다. 미특정 경로에서 남는 우회 지점은 답변 규칙

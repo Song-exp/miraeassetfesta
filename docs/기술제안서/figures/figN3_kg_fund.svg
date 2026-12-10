@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1580" viewBox="0 0 1440 1580" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-size="12">
+  <rect width="1440" height="1580" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15" font-weight="bold" fill="#09458c">공모펀드 — 한 행이 상품이 아니라 클래스인 테이블</text>
+  <text x="30" y="54" font-size="11.5" fill="#5f646c">펀드만 연결되는 어휘가 셋(펀드 묶음 · 속성 태그 · 국가)으로 가장 많고, 집계 단위를 클래스가 아닌 펀드로 되돌리는 규칙이 함께 걸린다.</text>
+  <g transform="translate(0,74)">
+      <circle cx="720" cy="700" r="310" fill="none" stroke="#b1b4bb" stroke-width="1" stroke-dasharray="2 7" opacity="0.75"/>
+      <circle cx="720" cy="700" r="490" fill="none" stroke="#b1b4bb" stroke-width="1" stroke-dasharray="2 7" opacity="0.75"/>
+      <text x="720" y="368" text-anchor="middle" fill="#7a7e86" font-size="11.5" font-weight="bold">컬럼</text>
+      <text x="720" y="186" text-anchor="middle" fill="#7a7e86" font-size="11.5" font-weight="bold">공유 어휘</text>
+      <g>
+        <path d="M720,700 L428.69528755636844,593.9737555690426" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L565,431.532124826824" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L773.8309350767485,394.7095965662155" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L957.4737773668832,500.73584099717283" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L1030,700" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L957.4737773668832,899.2641590028272" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L773.8309350767485,1005.2904034337845" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L565,968.467875173176" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L428.69528755636844,806.0262444309574" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M428.69528755636844,593.9737555690426 L259.5506158149049,532.4101297704223" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="344.1229516856367" y="559.1919426697325" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">275 · 50 (코드북)</text>
+        <path d="M565,431.532124826824 L634.9123929432042,217.44420102401807" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="599.9561964716021" y="320.488162925421" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">6,867</text>
+        <path d="M773.8309350767485,394.7095965662155 L634.9123929432042,217.44420102401807" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="704.3716640099763" y="302.0768987951168" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">집계 단위 14,467</text>
+        <path d="M957.4737773668832,500.73584099717283 L1036.6641739163686,326.069791327494" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="997.0689756416259" y="409.4028161623334" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">179 token</text>
+        <path d="M957.4737773668832,500.73584099717283 L1143.237525319138,453.0789657365497" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1050.3556513430105" y="472.9074033668613" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">17 token</text>
+        <path d="M1030,700 L1210,700" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1120" y="696" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">389</text>
+        <path d="M957.4737773668832,899.2641590028272 L1095.3617771282993,1014.9659287464042" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1026.4177772475912" y="953.1150438746157" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">18</text>
+        <path d="M773.8309350767485,1005.2904034337845 L805.087607056796,1182.5557989759818" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="789.4592710667722" y="1089.923101204883" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">7</text>
+        <path d="M565,968.467875173176 L474.9999999999999,1124.352447854375" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="520" y="1042.4101615137756" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">6 / 8 (1~6)</text>
+        <path d="M428.69528755636844,806.0262444309574 L144.51424579148943,956.3516075687094" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="286.6047666739289" y="877.1889259998334" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">판매중 AND 공모</text>
+        <path d="M634.9123929432042,217.44420102401807 L498.34265154301096,110.28140619867077" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="566.6275222431076" y="159.86280361134442" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">N:1 기수</text>
+        <path d="M634.9123929432042,217.44420102401807 L726.5941367142608,70.03451097620143" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="680.7532648287324" y="139.73935600010975" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">feedsInto</text>
+        <path d="M1036.6641739163686,326.069791327494 L1127.139652178188,219.23258884963508" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="1081.9019130472784" y="268.65119008856453" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">확정식</text>
+        <path d="M720,700 L635,1400" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="677.5" y="1046" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">(grp, or_co) 복합 조인키</text>
+        <path d="M720,700 L805,1400" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="762.5" y="1046" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">itm_no</text>
+        <path d="M635,1400 L248.95654353136746,834.9743016951131" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="441.97827176568376" y="1113.4871508475567" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">11,893 종목</text>
+        <path d="M720,700 L405.03407125359564,324.6382228717008" fill="none" stroke="#f78724" stroke-width="1.7" stroke-dasharray="5 4"/>
+        <text x="562.5170356267978" y="508.31911143585035" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">⊘</text>
+        <path d="M720,700 L935.4726902951713,1292.0063510951222" fill="none" stroke="#f78724" stroke-width="1.7" stroke-dasharray="5 4"/>
+        <text x="827.7363451475857" y="992.0031755475611" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">⊘</text>
+      </g>
+      <g>
+        <g tabindex="0" role="button" aria-label="fp:PublicFund 공모펀드">
+          <rect x="645" y="676" width="150" height="48" rx="5" fill="#ffffff" stroke="#09458c" stroke-width="2.6"/>
+          <text x="720" y="696" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">fp:PublicFund</text>
+          <text x="720" y="713" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">공모펀드 · 23,676행</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="or_co_xtn_itt_cd · trusc_xtn_itt_cd 운용사 · 수탁사 코드">
+          <rect x="328.69528755636844" y="571.9737555690426" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="428.69528755636844" y="589.9737555690426" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">or_co_xtn_itt_cd · trusc_xtn_…</text>
+          <text x="428.69528755636844" y="606.9737555690426" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">운용사 · 수탁사 코드 · 275 · 50</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="rptt_ksd_itm_no 대표 예탁원번호">
+          <rect x="465" y="409.532124826824" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="565" y="427.532124826824" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">rptt_ksd_itm_no</text>
+          <text x="565" y="444.532124826824" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">대표 예탁원번호 · 6,867</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="(or_co_xtn_itt_cd, mtco_itm_no) 펀드 단위 복합키">
+          <rect x="673.8309350767485" y="372.7095965662155" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="773.8309350767485" y="390.7095965662155" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">(or_co_xtn_itt_cd, mtco_itm_n…</text>
+          <text x="773.8309350767485" y="407.7095965662155" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">펀드 단위 복합키 · 14,467</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="prfd_attr_cds 속성 태그 (콤마 다중값)">
+          <rect x="857.4737773668832" y="478.73584099717283" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="957.4737773668832" y="496.73584099717283" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">prfd_attr_cds</text>
+          <text x="957.4737773668832" y="513.7358409971728" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">속성 태그 (콤마 다중값) · 179 + 17</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="bmrk_nm 벤치마크">
+          <rect x="930" y="678" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="1030" y="696" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">bmrk_nm</text>
+          <text x="1030" y="713" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">벤치마크 · 389</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="zrin_btyp_nm 유형 (자산군)">
+          <rect x="857.4737773668832" y="877.2641590028272" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="957.4737773668832" y="895.2641590028272" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">zrin_btyp_nm</text>
+          <text x="957.4737773668832" y="912.2641590028272" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">유형 (자산군) · 18</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="fd_ivst_rgn_desc · ovrs_fd_desc 투자지역 · 해외 여부">
+          <rect x="673.8309350767485" y="983.2904034337845" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="773.8309350767485" y="1001.2904034337845" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">fd_ivst_rgn_desc · ovrs_fd_de…</text>
+          <text x="773.8309350767485" y="1018.2904034337845" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">투자지역 · 해외 여부 · 9 · 3</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="zrin_fd_ivst_risk_gcd / _grd_nm 위험등급 (코드/이름)">
+          <rect x="465" y="946.467875173176" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="565" y="964.467875173176" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">zrin_fd_ivst_risk_gcd / _grd_…</text>
+          <text x="565" y="981.467875173176" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">위험등급 (코드/이름) · 6 / 8</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="sale_yn · prvo_pbff_desc 판매 상태 · 공모/사모">
+          <rect x="328.69528755636844" y="784.0262444309574" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="428.69528755636844" y="802.0262444309574" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">sale_yn · prvo_pbff_desc</text>
+          <text x="428.69528755636844" y="819.0262444309574" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">판매 상태 · 공모/사모</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Organization 운용사·발행사·수탁사">
+          <circle cx="259.5506158149049" cy="532.4101297704223" r="36.8182366934394" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="259.5506158149049" y="530.4101297704223" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">Organization</text>
+          <text x="259.5506158149049" y="544.4101297704223" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">2,527</text>
+          <text x="259.5506158149049" y="583.2283664638617" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">운용사·발행사·수탁사</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Fund 펀드 묶음 · 모펀드">
+          <circle cx="634.9123929432042" cy="217.44420102401807" r="40.15928827031007" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="634.9123929432042" y="215.44420102401807" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">Fund</text>
+          <text x="634.9123929432042" y="229.44420102401807" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">7,584</text>
+          <text x="634.9123929432042" y="271.60348929432814" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">펀드 묶음 · 모펀드</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="FundAttribute 펀드 속성 태그">
+          <circle cx="1036.6641739163686" cy="326.069791327494" r="28.769971216859254" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="1036.6641739163686" y="324.069791327494" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">FundAttribute</text>
+          <text x="1036.6641739163686" y="338.069791327494" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">179</text>
+          <text x="1036.6641739163686" y="368.8397625443532" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">펀드 속성 태그</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Country 국가 태그">
+          <circle cx="1143.237525319138" cy="453.0789657365497" r="21.613142449647917" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="1143.237525319138" y="451.0789657365497" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">Country</text>
+          <text x="1143.237525319138" y="465.0789657365497" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">17</text>
+          <text x="1143.237525319138" y="488.69210818619763" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">국가 태그</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Index 기초지수·벤치마크">
+          <circle cx="1210" cy="700" r="37.509332250518966" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="1210" y="698" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">Index</text>
+          <text x="1210" y="712" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">3,172</text>
+          <text x="1210" y="751.5093322505189" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">기초지수·벤치마크</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="AssetClass 자산군">
+          <circle cx="1095.3617771282993" cy="1014.9659287464042" r="19.679697566075273" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="1095.3617771282993" y="1012.9659287464042" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">AssetClass</text>
+          <text x="1095.3617771282993" y="1026.9659287464042" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">9</text>
+          <text x="1095.3617771282993" y="1048.6456263124794" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">자산군</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Region 투자 지역 (계층)">
+          <circle cx="805.087607056796" cy="1182.5557989759818" r="25.447058752685507" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="805.087607056796" y="1180.5557989759818" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">Region</text>
+          <text x="805.087607056796" y="1194.5557989759818" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">60</text>
+          <text x="805.087607056796" y="1222.0028577286673" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">투자 지역 (계층)</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="RiskGrade 투자위험등급">
+          <circle cx="474.9999999999999" cy="1124.352447854375" r="18.9156862800998" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="474.9999999999999" y="1122.352447854375" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">RiskGrade</text>
+          <text x="474.9999999999999" y="1136.352447854375" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">7</text>
+          <text x="474.9999999999999" y="1157.2681341344748" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">투자위험등급</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="기본모수 판매중 AND 공모">
+          <rect x="44.51424579148943" y="934.3516075687094" width="200" height="44" rx="5" fill="#ffffff" stroke="#09458c" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="144.51424579148943" y="952.3516075687094" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">기본모수</text>
+          <text x="144.51424579148943" y="969.3516075687094" text-anchor="middle" font-size="10.5" fill="#7a7e86" font-weight="normal">판매중 AND 공모</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="클래스 행 23,676 —N:1→ 펀드 묶음 6,867">
+          <rect x="398.34265154301096" y="88.28140619867077" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="498.34265154301096" y="106.28140619867077" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">클래스 행 23,676</text>
+          <text x="498.34265154301096" y="123.28140619867077" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">—N:1→ 펀드 묶음 6,867</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="모펀드 717 feedsInto 1,704">
+          <rect x="626.5941367142608" y="48.03451097620143" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="726.5941367142608" y="66.03451097620143" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">모펀드 717</text>
+          <text x="726.5941367142608" y="83.03451097620143" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">feedsInto 1,704</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="token alias 196 ','||col||',' LIKE '%,code,%'">
+          <rect x="1027.139652178188" y="197.23258884963508" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="1127.139652178188" y="215.23258884963508" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">token alias 196</text>
+          <text x="1127.139652178188" y="232.23258884963508" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">','||col||',' LIKE '%,code,%'</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="ext_fund_holdings 펀드 구성종목">
+          <rect x="565" y="1376" width="140" height="48" rx="5" fill="#f4f5f6" stroke="#b1b4bb" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="635" y="1396" text-anchor="middle" font-size="12.5" fill="#5f646c" font-weight="bold">ext_fund_holdings</text>
+          <text x="635" y="1413" text-anchor="middle" font-size="10.5" fill="#7a7e86" font-weight="normal">펀드 구성종목 · 59,206행</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="ext_fund_page 펀드 페이지">
+          <rect x="735" y="1376" width="140" height="48" rx="5" fill="#f4f5f6" stroke="#b1b4bb" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="805" y="1396" text-anchor="middle" font-size="12.5" fill="#5f646c" font-weight="bold">ext_fund_page</text>
+          <text x="805" y="1413" text-anchor="middle" font-size="10.5" fill="#7a7e86" font-weight="normal">펀드 페이지 · 10,565행</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Security 구성 종목">
+          <circle cx="248.95654353136746" cy="834.9743016951131" r="44.12967189388964" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="248.95654353136746" y="832.9743016951131" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">Security</text>
+          <text x="248.95654353136746" y="846.9743016951131" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">27,996</text>
+          <text x="248.95654353136746" y="893.1039735890027" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">구성 종목</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="CreditGrade 신용등급 (서열)">
+          <circle cx="405.03407125359564" cy="324.6382228717008" r="24" fill="none" stroke="#f78724" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="405.03407125359564" y="322.6382228717008" text-anchor="middle" font-size="12.5" fill="#f78724" font-weight="bold">CreditGrade</text>
+          <text x="405.03407125359564" y="336.6382228717008" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">⊘</text>
+          <text x="405.03407125359564" y="362.6382228717008" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">신용등급 (서열)</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="좌수 · 운용역 · 시계열 부재 선언 4">
+          <rect x="835.4726902951713" y="1270.0063510951222" width="200" height="44" rx="5" fill="none" stroke="#f78724" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="935.4726902951713" y="1288.0063510951222" text-anchor="middle" font-size="12.5" fill="#f78724" font-weight="bold">좌수 · 운용역 · 시계열</text>
+          <text x="935.4726902951713" y="1305.0063510951222" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">부재 선언 4</text>
+        </g>
+      </g>
+  </g>
+  <text x="30" y="1562" font-size="11" fill="#7a7e86">속성 코드가 한 컬럼에 쉼표로 이어져 있어 코드마다 별도의 조회식을 두었다 · 신용등급 · 좌수 · 운용역 등 5개 항목은 미수록으로 선언했다</text>
+</svg>

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1560" viewBox="0 0 1440 1560" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-size="12">
+  <rect width="1440" height="1560" fill="#ffffff"/>
+  <text x="30" y="32" font-size="15" font-weight="bold" fill="#09458c">국내채권 — 컬럼이 공유 어휘로 연결되는 모습</text>
+  <text x="30" y="54" font-size="11.5" fill="#5f646c">가운데가 채권 테이블, 안쪽 고리가 그 테이블의 컬럼, 바깥 고리가 컬럼이 연결되는 공유 어휘다.</text>
+  <g transform="translate(0,74)">
+      <circle cx="720" cy="700" r="300" fill="none" stroke="#b1b4bb" stroke-width="1" stroke-dasharray="2 7" opacity="0.75"/>
+      <circle cx="720" cy="700" r="480" fill="none" stroke="#b1b4bb" stroke-width="1" stroke-dasharray="2 7" opacity="0.75"/>
+      <text x="720" y="378" text-anchor="middle" fill="#7a7e86" font-size="11.5" font-weight="bold">컬럼</text>
+      <text x="720" y="196" text-anchor="middle" fill="#7a7e86" font-size="11.5" font-weight="bold">공유 어휘</text>
+      <g>
+        <path d="M720,700 L460.1923788646684,550" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L720,400" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L979.8076211353316,550" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L979.8076211353316,850" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L720,1000" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M720,700 L460.1923788646684,850" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <path d="M460.1923788646684,550 L304.30780618346944,460" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="382.2500925240689" y="501" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1,818 alias (hasIssuer)</text>
+        <path d="M720,400 L720,220" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="720" y="306" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">15 alias · AA0=AA</text>
+        <path d="M979.8076211353316,550 L1135.6921938165306,460.0000000000001" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1057.7499074759312" y="501.00000000000006" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">7 alias · 0~6</text>
+        <path d="M979.8076211353316,850 L1135.6921938165306,939.9999999999999" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1057.7499074759312" y="891" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1 alias</text>
+        <path d="M720,1000 L1030,1236.935750346352" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="875" y="1114.467875173176" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">mat_dt ≥ 20260824</text>
+        <path d="M979.8076211353316,850 L1030,1236.935750346352" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="1004.9038105676658" y="1039.467875173176" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">KRW</text>
+        <path d="M460.1923788646684,850 L183.06424965364795,1010" fill="none" stroke="#b1b4bb" stroke-width="1.2" opacity="0.95"/>
+        <text x="321.6283142591582" y="926" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">DISTINCT pd_no</text>
+        <path d="M720,220 L605.9531492126146,90.57952460925651" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="662.9765746063073" y="151.28976230462825" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">broader</text>
+        <path d="M720,220 L834.0468507873854,90.57952460925662" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="777.0234253936927" y="151.2897623046283" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">broader</text>
+        <path d="M1135.6921938165306,460.0000000000001 L1256.935750346352,390.0000000000001" fill="none" stroke="#09458c" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="1196.3139720814413" y="421.0000000000001" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">range_by_table</text>
+        <path d="M720,700 L480.0000000000002,1115.6921938165308" fill="none" stroke="#f78724" stroke-width="1.7" stroke-dasharray="5 4"/>
+        <text x="600.0000000000001" y="903.8460969082654" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">⊘</text>
+        <path d="M720,700 L256.3556033812473,824.2331416492103" fill="none" stroke="#f78724" stroke-width="1.7" stroke-dasharray="5 4"/>
+        <text x="488.17780169062365" y="758.1165708246051" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">⊘</text>
+        <path d="M720,700 L844.2331416492102,1163.6443966187526" fill="none" stroke="#f78724" stroke-width="1.7" stroke-dasharray="5 4"/>
+        <text x="782.1165708246051" y="927.8221983093763" text-anchor="middle" fill="#5f646c" font-size="10" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">⊘</text>
+      </g>
+      <g>
+        <g tabindex="0" role="button" aria-label="fp:DomesticBond 국내채권">
+          <rect x="645" y="676" width="150" height="48" rx="5" fill="#ffffff" stroke="#09458c" stroke-width="2.6"/>
+          <text x="720" y="696" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">fp:DomesticBond</text>
+          <text x="720" y="713" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">국내채권 · 21,882행</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="pd_pbcm 발행사명">
+          <rect x="360.1923788646684" y="528" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="460.1923788646684" y="546" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">pd_pbcm</text>
+          <text x="460.1923788646684" y="563" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">발행사명 · 1,818</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="crd_grd 신용등급">
+          <rect x="620" y="378" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="720" y="396" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">crd_grd</text>
+          <text x="720" y="413" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">신용등급 · 15</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="pd_risk_gcd 투자위험등급 코드">
+          <rect x="879.8076211353316" y="528" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="979.8076211353316" y="546" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">pd_risk_gcd</text>
+          <text x="979.8076211353316" y="563" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">투자위험등급 코드 · 7</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="curr_cd 통화">
+          <rect x="879.8076211353316" y="828" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="979.8076211353316" y="846" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">curr_cd</text>
+          <text x="979.8076211353316" y="863" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">통화 · 1 (+잡음 1)</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="mat_dt 만기일">
+          <rect x="620" y="978" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="720" y="996" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">mat_dt</text>
+          <text x="720" y="1013" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">만기일</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="pd_no · 장내/장외 종목·행 단위">
+          <rect x="360.1923788646684" y="828" width="200" height="44" rx="5" fill="#ffffff" stroke="#b1b4bb" stroke-width="1.3"/>
+          <text x="460.1923788646684" y="846" text-anchor="middle" font-size="11.5" fill="#09458c" font-weight="bold">pd_no · 장내/장외</text>
+          <text x="460.1923788646684" y="863" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">종목·행 단위</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Organization 운용사·발행사·수탁사">
+          <circle cx="304.30780618346944" cy="460" r="36.8182366934394" fill="#09458c" stroke="#09458c" stroke-width="2"/>
+          <text x="304.30780618346944" y="458" text-anchor="middle" font-size="12.5" fill="#ffffff" font-weight="bold">Organization</text>
+          <text x="304.30780618346944" y="472" text-anchor="middle" font-size="10.5" fill="#cfdbea" font-weight="normal">2,527</text>
+          <text x="304.30780618346944" y="510.8182366934394" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">운용사·발행사·수탁사</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="CreditGrade 신용등급 (서열)">
+          <circle cx="720" cy="220" r="22.255535063137437" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="720" y="218" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">CreditGrade</text>
+          <text x="720" y="232" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">21</text>
+          <text x="720" y="256.2555350631375" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">신용등급 (서열)</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="RiskGrade 투자위험등급">
+          <circle cx="1135.6921938165306" cy="460.0000000000001" r="18.9156862800998" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="1135.6921938165306" y="458.0000000000001" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">RiskGrade</text>
+          <text x="1135.6921938165306" y="472.0000000000001" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">7</text>
+          <text x="1135.6921938165306" y="492.9156862800999" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">투자위험등급</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Currency 통화">
+          <circle cx="1135.6921938165306" cy="939.9999999999999" r="19.321629908943606" fill="#ffffff" stroke="#09458c" stroke-width="2"/>
+          <text x="1135.6921938165306" y="937.9999999999999" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">Currency</text>
+          <text x="1135.6921938165306" y="951.9999999999999" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">8</text>
+          <text x="1135.6921938165306" y="973.3216299089435" text-anchor="middle" font-size="10.5" fill="#09458c" font-weight="normal">통화</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="판매가능 구매가능 판정">
+          <rect x="930" y="1214.935750346352" width="200" height="44" rx="5" fill="#ffffff" stroke="#09458c" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="1030" y="1232.935750346352" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">판매가능</text>
+          <text x="1030" y="1249.935750346352" text-anchor="middle" font-size="10.5" fill="#7a7e86" font-weight="normal">구매가능 판정</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="대표행 종목 단위 집계">
+          <rect x="83.06424965364795" y="988" width="200" height="44" rx="5" fill="#ffffff" stroke="#09458c" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="183.06424965364795" y="1006" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">대표행</text>
+          <text x="183.06424965364795" y="1023" text-anchor="middle" font-size="10.5" fill="#7a7e86" font-weight="normal">종목 단위 집계</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="투자등급 CG_Investment · rank 1~10">
+          <rect x="505.95314921261456" y="68.57952460925651" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="605.9531492126146" y="86.57952460925651" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">투자등급</text>
+          <text x="605.9531492126146" y="103.57952460925651" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">CG_Investment · rank 1~10</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="투기등급 CG_Speculative · rank 11~19">
+          <rect x="734.0468507873854" y="68.57952460925662" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="834.0468507873854" y="86.57952460925662" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">투기등급</text>
+          <text x="834.0468507873854" y="103.57952460925662" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">CG_Speculative · rank 11~19</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="0 ~ 6 미분류 0 · 1 매우높은위험 … 6 매우낮은위험">
+          <rect x="1156.935750346352" y="368.0000000000001" width="200" height="44" rx="5" fill="#f4f5f6" stroke="#09458c" stroke-width="1.3"/>
+          <text x="1256.935750346352" y="386.0000000000001" text-anchor="middle" font-size="12.5" fill="#09458c" font-weight="bold">0 ~ 6</text>
+          <text x="1256.935750346352" y="403.0000000000001" text-anchor="middle" font-size="10.5" fill="#5f646c" font-weight="normal">미분류 0 · 1 매우높은위험 … 6 매우낮은위험</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="AssetClass 자산군">
+          <circle cx="480.0000000000002" cy="1115.6921938165308" r="24" fill="none" stroke="#f78724" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="480.0000000000002" y="1113.6921938165308" text-anchor="middle" font-size="12.5" fill="#f78724" font-weight="bold">AssetClass</text>
+          <text x="480.0000000000002" y="1127.6921938165308" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">⊘</text>
+          <text x="480.0000000000002" y="1153.6921938165308" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">자산군</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Index 기초지수·벤치마크">
+          <circle cx="256.3556033812473" cy="824.2331416492103" r="24" fill="none" stroke="#f78724" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="256.3556033812473" y="822.2331416492103" text-anchor="middle" font-size="12.5" fill="#f78724" font-weight="bold">Index</text>
+          <text x="256.3556033812473" y="836.2331416492103" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">⊘</text>
+          <text x="256.3556033812473" y="862.2331416492103" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">기초지수·벤치마크</text>
+        </g>
+        <g tabindex="0" role="button" aria-label="Region 투자 지역 (계층)">
+          <circle cx="844.2331416492102" cy="1163.6443966187526" r="24" fill="none" stroke="#f78724" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="844.2331416492102" y="1161.6443966187526" text-anchor="middle" font-size="12.5" fill="#f78724" font-weight="bold">Region</text>
+          <text x="844.2331416492102" y="1175.6443966187526" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">⊘</text>
+          <text x="844.2331416492102" y="1201.6443966187526" text-anchor="middle" font-size="10.5" fill="#f78724" font-weight="normal">투자 지역 (계층)</text>
+        </g>
+      </g>
+  </g>
+  <text x="30" y="1542" font-size="11" fill="#7a7e86">신용등급은 데이터에 순서가 없어 표준 등급표를 들여와 상하위 관계로 펼쳤다 · 자산군 · 기초지수 · 투자지역은 채권에 해당 항목이 없어 미수록으로 선언했다</text>
+</svg>

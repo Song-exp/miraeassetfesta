@@ -136,3 +136,9 @@ AI페스티벌_*.pdf
 (배표용)과제소개자료_*.pdf
 0.네이버클라우드_*.pdf
 server_check_last.json
+
+# 공개 정리: 임시·평가 산출물
+~$*
+scratch_*.txt
+eval/*.json
+eval/*.txt

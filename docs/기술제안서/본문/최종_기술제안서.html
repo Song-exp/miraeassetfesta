@@ -1,0 +1,2264 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>기술 제안서 — 관계형 금융상품 마스터 위의 온톨로지 접지 질의응답</title><style>
+@page { size: A4; margin: 20mm 17mm 20mm 17mm; }
+html { font-size: 9.8pt; }
+body { font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; color: #1a1a1a;
+       line-height: 1.54; word-break: keep-all; max-width: 100%; margin: 0; }
+h1 { font-size: 19pt; margin: 0 0 12pt; padding-bottom: 5pt; border-bottom: 2px solid #1a1a1a; page-break-before: always; }
+h1:first-of-type { page-break-before: avoid; }
+h2 { font-size: 13.5pt; margin: 16pt 0 6pt; }
+h3 { font-size: 11pt; margin: 12pt 0 5pt; color: #333; }
+p  { margin: 0 0 7pt; text-align: justify; }
+blockquote { margin: 0 0 10pt; padding: 7pt 11pt; border-left: 3px solid #999; background: #f7f7f7; color: #444; font-size: 9.2pt; }
+blockquote p { margin: 0 0 3pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 8.5pt; page-break-inside: avoid; }
+th, td { border: 1px solid #bbb; padding: 2.5pt 4.5pt; vertical-align: top; }
+th { background: #efefef; font-weight: bold; }
+code { font-family: Consolas, "D2Coding", monospace; font-size: 8.6pt; background: #f2f2f2; padding: 0 3pt; border-radius: 2px; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 7pt 9pt; font-size: 8.4pt; line-height: 1.42;
+      overflow-x: hidden; white-space: pre-wrap; word-break: break-all; page-break-inside: avoid; margin: 5pt 0 11pt; }
+pre code { background: none; padding: 0; }
+figure { margin: 9pt 0 12pt; text-align: center; page-break-inside: avoid; }
+figure svg { max-width: 100%; height: auto; max-height: 52mm; }
+figcaption { font-size: 8.8pt; color: #555; margin-top: 3pt; }
+hr { border: 0; border-top: 1px solid #ccc; margin: 14pt 0; }
+ol, ul { margin: 0 0 7pt; padding-left: 18pt; }
+.cover { text-align: center; padding-top: 110pt; page-break-after: always; }
+.cover h1 { border: 0; font-size: 24pt; page-break-before: avoid; line-height: 1.4; }
+.cover .sub { font-size: 12.5pt; color: #444; margin-top: 8pt; }
+.cover .meta { font-size: 10pt; color: #666; margin-top: 60pt; line-height: 1.8; }
+.toc { page-break-after: always; }
+.toc h2 { border: 0; }
+.toc table { font-size: 10pt; }
+</style></head>
+<body>
+<div class="cover">
+  <h1>관계형 금융상품 마스터 위의<br/>온톨로지 접지 질의응답</h1>
+  <div class="sub">값은 사전에서, 없는 것은 선언에서, 규칙은 강제되며, 모델은 복사만 한다</div>
+  <div class="meta">
+    국내채권 · 국내/해외 ETF · 공모펀드<br/>
+    데이터 as-of 2026-08-22 · 판정 기준일 2026-08-24 · 실측 2026-09-06<br/>
+    HyperCLOVA X (HCX-005) · 단일 턴
+  </div>
+</div>
+<div class="toc">
+<h2>목차</h2>
+<table>
+<tr><td>01</td><td>전체 아키텍처 및 특화기능 — 처리 구조 · 언어모델의 네 오류 · 차별점 둘</td></tr>
+<tr><td>02</td><td>제안 방법 — 2.1 데이터 의미 파악과 수집 / 2.2 온톨로지 엔지니어링 / 2.3 검색 방법론</td></tr>
+<tr><td>03</td><td>시스템 구성도 — 의도 파악 · 정보 탐색 · 조회식 생성 · 답변 생성</td></tr>
+<tr><td>04</td><td>주요 기능 흐름도 — 질의 유형별 처리 순서</td></tr>
+<tr><td>05</td><td>기대효과 및 확장성 — [1부] 네 오류 대응과 현업 적용 / [2부] 확장성</td></tr>
+<tr><td>06</td><td>부록 — 스키마 명세 · 선언 발췌 · 지식그래프 통계 · API · 재현 절차 · 인용표</td></tr>
+</table>
+</div><h1>01. 전체 아키텍처 및 특화기능</h1>
+<h2>1.1 시스템 전체 구조</h2>
+<p>본 시스템은 자연어 질의를 관계형 마스터에 대한 SQL 조회로 변환하여 응답한다. 처리 구조는 네 구간이다.</p>
+<pre><code>질문 → [HCX 의도 파악] → [답변 생성 엔진] → [HCX 답변 생성] → 응답
+                              │
+                              ├ 온톨로지 규칙 (프롬프트용)
+                              └ 지식그래프 (데이터 조회용)
+</code></pre>
+<p><strong>질문</strong>은 자연어 한 문장이며 단일 턴이다. <strong>HCX 의도 파악</strong>은 질의가 어떤 상품군의 무엇을 묻는지 분석한다. <strong>답변 생성 엔진</strong>이 본 제안의 핵심으로, 온톨로지 규칙과 지식그래프를 사용하여 조회 대상과 조건을 확정하고 SQL 을 생성·검증·실행한다. <strong>HCX 답변 생성</strong>은 조회된 행을 답변 규칙에 따라 문장으로 옮긴다.</p>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker>
+  </defs>
+  <rect width="900" height="380" fill="#fff"/>
+
+  <!-- 원천 -->
+  <rect x="30" y="130" width="180" height="120" rx="6" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
+  <text x="120" y="160" text-anchor="middle" font-weight="bold" font-size="14">yaml 선언 한 벌</text>
+  <text x="120" y="182" text-anchor="middle" fill="#333" font-size="11">enums/domestic_bonds.yaml</text>
+  <text x="120" y="199" text-anchor="middle" fill="#333" font-size="11">1,361줄</text>
+  <text x="120" y="220" text-anchor="middle" fill="#333" font-size="11">+ shared/*.yaml · 코드북 1장</text>
+  <text x="120" y="240" text-anchor="middle" fill="#666" font-size="10">사람이 쓰는 유일한 자리</text>
+
+  <!-- 빌드 라벨 -->
+  <text x="120" y="104" text-anchor="middle" fill="#555" font-size="10">↓ build_ontology.py 가 읽어</text>
+  <text x="120" y="117" text-anchor="middle" fill="#555" font-size="10">검증 7종 통과 시 오른쪽 셋을 생성</text>
+
+  <!-- 화살표 -->
+  <path d="M210,160 L290,80" stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M210,190 L290,190" stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M210,220 L290,300" stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+
+  <!-- 1층 -->
+  <rect x="295" y="40" width="580" height="86" rx="6" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.5"/>
+  <text x="310" y="63" font-weight="bold" font-size="14" fill="#1a4a7a">1층 값 사전 (KG)</text>
+  <text x="310" y="83" fill="#333" font-size="11">"이 컬럼 값이 어느 개체인가"</text>
+  <text x="310" y="113" fill="#666" font-size="10">Route · Ground · Verify 가 읽음</text>
+  <text x="520" y="63" fill="#333" font-size="11">발행사 alias 1,817 → 노드 1,816 · 신용등급 15 · 위험등급 7 · 통화 1</text>
+  <text x="520" y="83" fill="#333" font-size="11">합 alias 1,840 · 노드 1,839 · CreditGrade closure 20</text>
+  <text x="520" y="103" fill="#666" font-size="10">kg_node · kg_alias · kg_closure</text>
+
+  <!-- 2층 -->
+  <rect x="295" y="147" width="580" height="86" rx="6" fill="#eef7ec" stroke="#2f855a" stroke-width="1.5"/>
+  <text x="310" y="170" font-weight="bold" font-size="14" fill="#1f5c3a">2층 규칙 문서</text>
+  <text x="310" y="190" fill="#333" font-size="11">"그 값으로 무엇을 어떻게 묻는가"</text>
+  <text x="310" y="220" fill="#666" font-size="10">Plan · Answer 가 읽음</text>
+  <text x="520" y="170" fill="#333" font-size="11">질의 규칙 49 · 답변 규칙 21 · 되묻기 14</text>
+  <text x="520" y="190" fill="#333" font-size="11">매 질의 근거문서 25,750자로 프롬프트에 실림</text>
+  <text x="520" y="210" fill="#666" font-size="10">planner_context · answer_context</text>
+
+  <!-- 3층 -->
+  <rect x="295" y="254" width="580" height="86" rx="6" fill="#fdf1e7" stroke="#c05621" stroke-width="1.5"/>
+  <text x="310" y="277" font-weight="bold" font-size="14" fill="#7b3a12">3층 게이트 · 가드</text>
+  <text x="310" y="297" fill="#333" font-size="11">"생성 전에 막고, 생성 후에 고친다"</text>
+  <text x="310" y="327" fill="#666" font-size="10">Gate · Guard 가 읽음</text>
+  <text x="520" y="277" fill="#333" font-size="11">부재 선언 11 · 금지 컬럼 4 · 위험등급 범위 0~6</text>
+  <text x="520" y="297" fill="#333" font-size="11">결정층 가드 36</text>
+  <text x="520" y="317" fill="#666" font-size="10">gate.py · pipeline.py</text>
+
+  <text x="450" y="368" text-anchor="middle" fill="#666" font-size="10">같은 판정이 세 층에 동시에 나간다 — 위험등급 0~6 은 range_by_table 한 줄에서 ttl 제약과 게이트 상수가 함께 생성된다</text>
+</svg>
+<figcaption>그림 1 — 전체 아키텍처</figcaption></figure>
+<h2>1.2 답변 생성 엔진의 내부</h2>
+<p>답변 생성 엔진은 도메인 지식을 두 형태로 보유한다. 하나는 <strong>프롬프트용 온톨로지 규칙</strong>이고 다른 하나는 <strong>데이터 조회용 지식그래프</strong>이다. 양자는 동일한 선언 파일에서 생성되며 용도가 분리되어 있다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">구성</th>
+<th style="text-align: left;">형태</th>
+<th style="text-align: left;">담는 것</th>
+<th style="text-align: left;">사용 시점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">온톨로지 규칙</td>
+<td style="text-align: left;">자연어 + 조건식</td>
+<td style="text-align: left;">도메인상 유의해야 할 조건 — 기본 모수 · 집계 단위 · 단위 환산 · 결측 고지 · 되묻기 · 답변 규약</td>
+<td style="text-align: left;">SQL 생성 프롬프트, 답변 생성 프롬프트</td>
+</tr>
+<tr>
+<td style="text-align: left;">지식그래프</td>
+<td style="text-align: left;">개체 · 별칭 · 관계 · 계층 테이블</td>
+<td style="text-align: left;">표기가 데이터의 어느 값인가 — 종목 · 지수 · 운용사 · 등급 · 지역 등 개체와 그 표기 변형</td>
+<td style="text-align: left;">상품군 판정, 값 접지, 생성 결과 검증</td>
+</tr>
+<tr>
+<td style="text-align: left;">제약 선언</td>
+<td style="text-align: left;">값 범위 · 부재 · 판정 불가</td>
+<td style="text-align: left;">답변할 수 없는 축과 그 사유</td>
+<td style="text-align: left;">SQL 생성 이전 차단</td>
+</tr>
+</tbody>
+</table>
+<p>지식그래프는 개체 40,845 · 별칭 66,603 · 관계 5,704 · 계층 9,969 규모이며, 별칭의 98.9% 는 수기 선별이 아니라 컬럼 고유값 전체를 규칙으로 생성한 것이다. 따라서 "사전에 없음"은 "데이터에 없음"과 동치이다. 별도의 그래프 엔진을 두지 않고 관계형 저장소의 매핑 테이블로 구현하여, 마스터·외부 수집·지식그래프가 단일 파일에 존재한다.</p>
+<p><strong>[그림 2 — 답변 생성 엔진 확대도]</strong> 온톨로지 규칙과 지식그래프가 파이프라인의 어느 지점에 연결되는지, 두 구성이 단일 선언에서 생성되는 경로를 함께 표시.</p>
+<h2>1.3 문제 정의: 언어모델이 테이블 앞에서 틀리는 네 자리</h2>
+<p>SQL 실행 성공률과 정답률은 별개의 지표이다. 실행 가능한 SQL 이 곧 올바른 답을 보장하지 않으며, 오류의 원인은 구문이 아니라 컬럼·값·조건의 선택에 있다. 본 데이터에서 확인된 오류는 네 유형이다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">유형</th>
+<th style="text-align: left;">정의</th>
+<th style="text-align: left;">본 데이터에서의 사례</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>값</strong></td>
+<td style="text-align: left;">질의 표기와 데이터베이스 리터럴의 불일치</td>
+<td style="text-align: left;">신용등급 <code>AA</code> 로 조건 생성(데이터 표기는 <code>AA0</code>) · 운용사 컬럼에 펀드명 전체가 기재된 표기 99종 · 데이터에 없는 종목명 생성</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>축</strong></td>
+<td style="text-align: left;">집계 단위 · 정렬 기준 · 포함 범위의 오선택</td>
+<td style="text-align: left;">펀드 수를 판매 클래스 행 수로 집계 · 표면금리 정렬 요청에 수익률로 정렬 · 개수 질의에 보수 조건 임의 부가</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>부재</strong></td>
+<td style="text-align: left;">존재하지 않는 컬럼 · 값 · 개체에 대한 답변 생성</td>
+<td style="text-align: left;">존재하지 않는 등급 조회 · 해외 ETF 에 없는 위험등급 생성 · 설정유형코드 '10' 을 "10좌"로 해석</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>모수</strong></td>
+<td style="text-align: left;">대상 범위 오설정</td>
+<td style="text-align: left;">총보수 0(미입력)을 최저 보수로 정렬 · 인버스 ETF 상위에 상장지수증권(ETN) 포함 · 사모 8,960행 혼입</td>
+</tr>
+</tbody>
+</table>
+<p>앞의 세 유형은 존재 판정의 문제이고 넷째는 범위 판정의 문제이다. 언어모델은 이 네 판정을 수행하지 않으며, 수행 여부를 사후에 검증할 수단도 없다. 따라서 본 시스템은 판정을 모델에 요구하지 않는 구조를 채택하였다. 이하 두 절이 그 차별점이다.</p>
+<h2>1.4 차별점 ① — 언어모델의 역할을 세 구간으로 한정</h2>
+<p>언어모델을 질의 처리 전 구간에 사용하지 않고, 아래 세 구간에서만 호출한다. 그 외 구간은 규칙과 지식그래프에 기반한 데이터 조회로 처리한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">구간</th>
+<th style="text-align: left;">언어모델이 하는 일</th>
+<th style="text-align: left;">하지 않는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>① 의도 파악</strong></td>
+<td style="text-align: left;">질의가 묻는 상품군과 대상 속성의 분석</td>
+<td style="text-align: left;">조회 대상 값의 결정 — 값은 지식그래프가 접지한다. 의도 분석 출력은 라우팅 보조로만 사용되며 SQL 조건과 답변 문장에 직접 반영되지 않는다</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>② SQL 생성</strong></td>
+<td style="text-align: left;">공급된 값과 규칙을 SQL 문장으로 변환</td>
+<td style="text-align: left;">값의 창작 · 집계 단위 결정 · 모수 설정 — 공급된 값 목록 밖의 리터럴은 검증 단계에서 기각된다</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>③ 답변 생성</strong></td>
+<td style="text-align: left;">조회된 행의 문장화</td>
+<td style="text-align: left;">수치 계산 · 단위 환산 · 목록 전사 — 목록 · 집계 · 랭킹 · 개요는 결정 계층이 조립한다</td>
+</tr>
+</tbody>
+</table>
+<p>전체 처리는 8단계(정규화 → 상품군 판정 → 값 접지 → 게이트 → SQL 생성 → 가드·검증 → 실행 → 답변)이며, 이 중 모델이 개입하는 지점은 2단계이다. 두 출력 모두 접지에 사용된 동일 사전으로 검증된다. 환각은 지시문으로 억제하는 것이 아니라 <strong>모델이 개입할 수 있는 표면적 자체를 축소함으로써</strong> 억제된다.</p>
+<p>이 역할 구분에서 세 가지 설계 결정이 따라온다.</p>
+<ul>
+<li><strong>관계형 유지.</strong> 답변은 항상 SQL 한 문장으로 표현된다. 벡터 검색과 그래프 탐색은 "유사한 것"과 "개체"를 반환하며, 이를 다시 조건 값으로 변환하는 지점에서 모델이 오류를 낸다.</li>
+<li><strong>탐색의 빌드 시점 이관.</strong> 계층과 서열은 빌드 시점에 전개하여 저장하고, 질의 시점에는 접지·주입·검사만 수행한다.</li>
+<li><strong>선언의 단일 원천.</strong> 규칙 문서와 검증기를 동일 선언에서 생성하여 양자의 불일치를 구조적으로 제거한다.</li>
+</ul>
+<h2>1.5 차별점 ② — 도메인 지식을 프롬프트용 규칙과 조회용 지식그래프로 분리</h2>
+<p>도메인 분석에서 도출된 판정은 성격에 따라 두 형태로 나뉜다. 이 분리가 본 제안의 두 번째 차별점이다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">프롬프트용 온톨로지 규칙</th>
+<th style="text-align: left;">데이터 조회용 지식그래프</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">답하는 질문</td>
+<td style="text-align: left;">이 값으로 <strong>무엇을 어떻게 물어야 하는가</strong></td>
+<td style="text-align: left;">이 표기가 <strong>데이터의 어느 값인가</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">형태</td>
+<td style="text-align: left;">조건식 + 근거 + 적용 범위 + 반례</td>
+<td style="text-align: left;">개체 · 별칭 · 관계 · 계층</td>
+</tr>
+<tr>
+<td style="text-align: left;">예</td>
+<td style="text-align: left;">"펀드 개수는 판매 클래스가 아니라 펀드 단위로 집계한다" · "총보수 0 은 미입력이므로 정렬에서 제외한다"</td>
+<td style="text-align: left;">"미래에셋" = 운용사 개체 → 해당 테이블의 실제 표기 99종 · "AA" = "AA0"</td>
+</tr>
+<tr>
+<td style="text-align: left;">모델 재량</td>
+<td style="text-align: left;">있음 — 프롬프트로 전달되며 모델이 해석한다</td>
+<td style="text-align: left;">없음 — 접지된 값을 복사할 뿐이다</td>
+</tr>
+<tr>
+<td style="text-align: left;">실패 시</td>
+<td style="text-align: left;">규칙이 반영되지 않을 수 있다</td>
+<td style="text-align: left;">실패하지 않는다. 사전에 없으면 데이터에 없다</td>
+</tr>
+</tbody>
+</table>
+<p>두 형태를 분리하지 않으면 두 가지 문제가 발생한다. 첫째, 값의 실재 여부까지 프롬프트 문장에 위임하게 되어 모델이 표기를 창작할 경로가 열린다. 둘째, 반대로 집계 단위·모수처럼 데이터에 값으로 존재하지 않는 판정을 그래프에 담으려 하면 개체가 비대해지고 접지가 흔들린다.</p>
+<p>따라서 <strong>값의 실재는 지식그래프가 결정론적으로 공급하고, 값의 사용 방식은 규칙이 안내하며, 답할 수 없는 축은 제약이 생성 이전에 차단한다.</strong> 세 형태는 단일 선언 파일에서 함께 생성되므로, 규칙에 기재된 값과 검증기가 대조하는 값이 동일하다.</p>
+<h2>1.6 필수 구성요소 대응</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">구성요소</th>
+<th style="text-align: left;">구현</th>
+<th style="text-align: left;">절</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">정형 · 비정형 데이터 분석 · 정제 [Parsing / Ontology]</td>
+<td style="text-align: left;">투자설명서 · 상품 상세 페이지 수집 → 확장 테이블 / 컬럼층 선언 = 상품별 조회 가이드라인</td>
+<td style="text-align: left;">§2.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">지식베이스 [Extraction / EntityResolution]</td>
+<td style="text-align: left;">개체층 선언 + 코드북 → 지식그래프 4테이블. 개체 해소: 펀드 더미 식별코드 · 운용사 표기 99종 · 발행사 표기 분산. 동일 키만 병합(명칭만 동일한 경우 비병합)</td>
+<td style="text-align: left;">§2.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">의도 분석 · 검색 [NL2SQL / Retrieval]</td>
+<td style="text-align: left;">의도 파악 → 상품군 판정 · 값 접지 · 게이트 · SQL 생성 · 검증</td>
+<td style="text-align: left;">§2.3 · §3</td>
+</tr>
+<tr>
+<td style="text-align: left;">답변 생성 [근거 기반 / 환각 방지]</td>
+<td style="text-align: left;">리터럴 검증 · 규칙 강제 · 0행 진단 · 목록 · 집계 · 개요의 기계 조립</td>
+<td style="text-align: left;">§3.4</td>
+</tr>
+</tbody>
+</table>
+<p>용어 정의. <strong>부재 선언</strong>은 컬럼 자체가 없는 속성의 선언이고 <strong>결측</strong>은 컬럼은 있으나 값이 비어 있는 상태이다. <strong>펀드</strong>는 운용단위(운용사 코드 + 관리번호 복합키)와 지식그래프 개체(예탁원 묶음 코드) 두 의미가 있어 절마다 명시한다. 데이터 기준일은 2026-08-22, 외부 자료 기준일 상한은 2026-08-24 이다.</p>
+<hr />
+<h1>02. 제안 방법</h1>
+<p>본 장은 세 가지 질문에 순서대로 답한다. §2.1 은 도메인별 EDA 를 통한 데이터 의미 파악과 외부 수집이고, §2.2 는 그 판정을 프롬프트용 규칙과 조회용 지식그래프로 나누어 선언한 결과이며, §2.3 은 검색 방법론의 선택 근거이다. §2.1 과 §2.2 는 세 도메인에 대해 각각 기술한다.</p>
+<h2>2.1 특화 데이터 수집 및 정제</h2>
+<h3>2.1.1 정제 원칙</h3>
+<p>정제는 값의 수정이 아니라 판정으로 수행하였다. 근거는 두 가지이다. 첫째, 마스터의 0 · 결측은 의도된 내용이므로 대치 · 보간은 데이터 왜곡이다. 둘째, 값을 수정하면 "해당 값이 왜 없는가"를 답변할 근거가 소실된다. 따라서 EDA 에서 확인된 결측 · 0 · 더미 · 상수는 다음 두 갈래로 분류하였다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">갈래</th>
+<th style="text-align: left;">정의</th>
+<th style="text-align: left;">처리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">기존 데이터 의미 처리</td>
+<td style="text-align: left;">마스터 컬럼의 결측이 왜 결측인지, 값이 무엇을 의미하는지를 판정</td>
+<td style="text-align: left;">판정 결과를 컬럼별 선언(결측 사유 · 값 의미 · 조회 규칙 · 부재 선언 · 판정 불가 즉답)으로 기록. 값은 수정하지 않음</td>
+</tr>
+<tr>
+<td style="text-align: left;">외부 데이터 의미 처리</td>
+<td style="text-align: left;">마스터에 없는 정보 중 답변에 필요한 것을 목적별로 수집</td>
+<td style="text-align: left;">마스터에 없는 <strong>사실</strong>(구성종목 · 설정일)은 확장 테이블로 적재하고, 마스터 값의 <strong>의미</strong>(등급 서열 · 코드 명칭)는 값 사전(코드북 → 지식그래프)으로 적재. 마스터 값 우선, 출처 · 기준일 병기</td>
+</tr>
+</tbody>
+</table>
+<p>외부 자료의 기준일 상한(2026-08-24)은 빌드 검증으로 강제되며, 출처 또는 기준일이 누락된 코드북은 산출물 생성 단계에서 거부된다. 기준일이 마스터(2026-08-22)와 상이한 시계열 값은 적재하지 않았다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">계층</th>
+<th style="text-align: left;">원천</th>
+<th style="text-align: left;">규모</th>
+<th style="text-align: left;">역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">L0 마스터</td>
+<td style="text-align: left;">채권 · 국내ETF · 해외ETF · 펀드 4테이블</td>
+<td style="text-align: left;">53,375행 · 280컬럼</td>
+<td style="text-align: left;">모든 답변의 기준. 항상 우선</td>
+</tr>
+<tr>
+<td style="text-align: left;">L1 판정</td>
+<td style="text-align: left;">컬럼층 선언 · 개체층 선언 · 코드북 → 온톨로지 ttl 5분할 + 지식그래프 4테이블</td>
+<td style="text-align: left;">노드 40,845 · 별칭 66,603 · 계층 9,969</td>
+<td style="text-align: left;">결측 · 0 · 센티넬의 의미, 표기↔정본, 조회 규칙</td>
+</tr>
+<tr>
+<td style="text-align: left;">L2 외부 보강</td>
+<td style="text-align: left;">KRX 공시 · SEC EDGAR NPORT-P · 미래에셋증권 웹</td>
+<td style="text-align: left;">구성종목 982,707 + 펀드 59,206 + 웹 10,565</td>
+<td style="text-align: left;">마스터에 없는 사실</td>
+</tr>
+</tbody>
+</table>
+<h3>2.1.2 국내채권</h3>
+<p>21,882행 × 58컬럼. 결측은 채권의 상품 구조(발행사에 대한 단일 청구권 · 만기 보유 중심의 비유통)에서 기인하므로 외부 보강 대상이 아니며, 동일 NULL 이 컬럼에 따라 상반된 의미를 갖는다. 외부 도입 자료는 값이 아닌 지식(등급 서열표) 1건이다.</p>
+<p><strong>기존 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">결측치</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">신용등급 (<code>crd_grd</code>)</td>
+<td style="text-align: left;">4,020행(18.4%). 국공채 2,840 = 구조적 부재(평가 대상 아님), 특수채 254 · 회사채 926 = 미수록</td>
+<td style="text-align: left;">문자열 15종(<code>AAA</code>~<code>C0</code>). <code>AA0</code> 는 <code>AA</code> 의 중간값 표기. 서열 · 투자/투기 경계는 데이터에 없음</td>
+<td style="text-align: left;">미부여/미수록을 구분하여 고지. 서열은 외부 등급 서열표로 계층화(§2.2.2). 등급 조건 질의에서 결측 행은 모수 밖임을 명시</td>
+</tr>
+<tr>
+<td style="text-align: left;">판매정보 13컬럼 블록</td>
+<td style="text-align: left;">21,248행 동시 NULL. 값 존재 634행은 전부 장외 판매 물량 단위</td>
+<td style="text-align: left;">결측이 아니라 "현재 판매 물량이 아님"의 상태 표현</td>
+<td style="text-align: left;">블록 단위 답변 정책. 판매 가능 여부는 원화 표시이고 만기가 기준일(2026-08-24) 이후인지로 판정(21,814행)</td>
+</tr>
+<tr>
+<td style="text-align: left;">평가정보 8컬럼 블록</td>
+<td style="text-align: left;">16행 동시 NULL. 전부 장외 · 만기 미도래</td>
+<td style="text-align: left;">평가 미산출</td>
+<td style="text-align: left;">정렬 · 비교에서 제외</td>
+</tr>
+<tr>
+<td style="text-align: left;">매수 가능 수량 (<code>buyable_quantity</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">&gt;0 296 · =0 338. 데이터 제공 지침에 따라 값 무효</td>
+<td style="text-align: left;">컬럼 사용 금지. 판매 가능 여부는 만기 미경과로 판정</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자위험등급 (<code>pd_risk_gcd</code>)</td>
+<td style="text-align: left;">없음. <code>'00'</code> 19행은 결측이 아닌 값</td>
+<td style="text-align: left;">1등급 최고 위험 ~ 6등급 최저 위험(40.8%). <code>'00'</code> = 등급 부여 대상 아님</td>
+<td style="text-align: left;">테이블별 값 범위 0~6 선언. 범위 밖 질의는 생성 전 기각</td>
+</tr>
+<tr>
+<td style="text-align: left;">표면금리 (<code>srfc_irt</code>)</td>
+<td style="text-align: left;">없음. 0 은 579행이며 값</td>
+<td style="text-align: left;">이표채 20,904행 = 표면금리, 변동금리채 830행 = 기준일 적용금리, 할인채 689행 = 발행 할인율</td>
+<td style="text-align: left;">할인채 · 영구채는 추천 · 랭킹에서 별도 축으로 분리. 조건검색에는 포함(모수 보존)</td>
+</tr>
+<tr>
+<td style="text-align: left;">만기일 (<code>mat_dt</code>)</td>
+<td style="text-align: left;">0값 4행 = 위장 결측</td>
+<td style="text-align: left;">실수형 적재. 영구채 266행은 만기가 아닌 1차 콜 개시일</td>
+<td style="text-align: left;">날짜 비교는 정수 형식으로 강제. 영구채는 "만기일 = 콜 개시일" 고지</td>
+</tr>
+<tr>
+<td style="text-align: left;">세후평균수익률</td>
+<td style="text-align: left;">전량 0</td>
+<td style="text-align: left;">미수록 표기</td>
+<td style="text-align: left;">컬럼 사용 금지</td>
+</tr>
+<tr>
+<td style="text-align: left;">더티가격 (<code>dirty</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">평가가격과 99.0% 동일 = 경과이자 미반영</td>
+<td style="text-align: left;">정보량 0. 사용 금지</td>
+</tr>
+<tr>
+<td style="text-align: left;">채권 종류 (<code>bd_knd</code>)</td>
+<td style="text-align: left;">STRIPS 21행 공백</td>
+<td style="text-align: left;">고정폭 공백 채움 존재. 통칭(국고채 · 은행채)과 실값 불일치</td>
+<td style="text-align: left;">조회 시 공백 제거 후 비교(13컬럼). 통칭별 고정 조건식 + 동의어 64</td>
+</tr>
+<tr>
+<td style="text-align: left;">발행사 (<code>pd_pbcm</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">고유값 1,818. <code>(주)</code> 위치 · 꼬리 공백 · 로마자/음역으로 동일 법인이 분산</td>
+<td style="text-align: left;">법인 키 기준 병합 → 개체 1,816. 통칭 변환 규칙 · 로마자-한글 자모 대응표</td>
+</tr>
+<tr>
+<td style="text-align: left;">종목 번호 (<code>pd_no</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">21,882행 = 20,497종목. 장내 · 장외 · 판매 물량 단위로 1,078종목이 2~4행</td>
+<td style="text-align: left;">개수는 종목 단위 중복 제거 집계. 값이 갈리는 8종목은 두 줄 병기</td>
+</tr>
+<tr>
+<td style="text-align: left;">통화 · 발행국</td>
+<td style="text-align: left;"><code>'000'</code> 1행 = 오염값</td>
+<td style="text-align: left;">KRW 21,881 · KR 21,881. <code>XS</code> 1행은 국가 코드가 아닌 국제예탁기구 코드</td>
+<td style="text-align: left;">상수 컬럼. 투자지역 · 통화 축 부재 선언, "원화 채권만 수록" 고지</td>
+</tr>
+</tbody>
+</table>
+<p><strong>외부 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">도메인적 의미</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+<th style="text-align: left;">출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">신용등급 서열표</td>
+<td style="text-align: left;">평가사의 등급 체계. 데이터에는 결과(문자열)만 있고 순서 · 경계는 없음</td>
+<td style="text-align: left;">표준등급 20 · 순위 1(AAA)~20(D) · 투자/투기 밴드 2</td>
+<td style="text-align: left;">값을 늘리지 않고 신용등급 개체의 순위 · 밴드 속성으로 적재. 밴드→등급 계층 전개. 적재분에 없는 6종은 보류 상태로 유지</td>
+<td style="text-align: left;">한국기업평가 등급정의 · 기준일 2026-08-20</td>
+</tr>
+<tr>
+<td style="text-align: left;">발행기관 배경</td>
+<td style="text-align: left;">발행 주체의 법정 손실보전 여부</td>
+<td style="text-align: left;">국공채 · 특수채의 상환 근거</td>
+<td style="text-align: left;">답변 고지 재료(미부여 등급의 사유)</td>
+<td style="text-align: left;">관련 법령 · 발행기관 공시</td>
+</tr>
+</tbody>
+</table>
+<p>미수집 결정 근거: 구성종목(단일 청구권이므로 하위 단위 없음) · 상품 페이지(종목별 상시 소개면 없음, 참조 컬럼 0개) · 시장 시세(장내 종가 존재 7.2%) · 등급 이력 · 발행사 재무(기준일이 이원화되고 값 사전 검증 밖). 2차 데이터 전환(40→58컬럼)에서 종목명 정규식 기반 판정은 전량 폐기되고 컬럼 · 성질 기반 판정만 존속하였다.</p>
+<h3>2.1.3 ETF (국내 · 해외)</h3>
+<p>국내 1,780행 × 98컬럼, 해외 6,037행 × 49컬럼. 컬럼별 값 분포를 전수 집계하고 이상 분포는 실물(투자설명서)로 확인한 뒤 판정하였다. 핵심 결함은 값의 오류가 아니라 구성종목 컬럼의 부재이며, 외부 수집으로 보강하였다.</p>
+<p><strong>기존 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">결측치</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">총보수 (국내 <code>cu_charge_rt</code>)</td>
+<td style="text-align: left;">빈 값 1,018 · 0 150. 유효 67</td>
+<td style="text-align: left;">0 은 무료가 아닌 미입력(설명서 확인)</td>
+<td style="text-align: left;">보수 유효 규칙(0 초과만). 정렬 · 필터 · 상위 N 에만 적용, 보수를 묻지 않은 질의에는 미적용. 유효 모수 병기</td>
+</tr>
+<tr>
+<td style="text-align: left;">상품군 (<code>pd_grp_no</code> · <code>cu_etn_yn</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">국내 ETN 545 · 해외 65 혼입. ETN 은 증권사 발행 채무증권</td>
+<td style="text-align: left;">ETF 와 ETN 을 서로소 클래스로 선언. ETF 구분 조건 상시 적용</td>
+</tr>
+<tr>
+<td style="text-align: left;">레버리지 배수</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">상품명에 '인버스' 235건 중 음수 23건 = 부호 90% 소실</td>
+<td style="text-align: left;">방향은 상품명, 크기는 절대값으로 유도. 컬럼 신설 없음</td>
+</tr>
+<tr>
+<td style="text-align: left;">인버스 플래그 (해외)</td>
+<td style="text-align: left;">빈 값 5,854</td>
+<td style="text-align: left;"><code>'Y'</code> 183 · <code>'N'</code> 0건. <code>'N'</code> 조건은 항상 0행</td>
+<td style="text-align: left;"><code>'N'</code> 조건 사용 금지. 플래그 · 음수 배수 · 상품명의 합집합</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자지역 2컬럼 (한글/영문)</td>
+<td style="text-align: left;">영문 컬럼 초기 미연결 0/23</td>
+<td style="text-align: left;">한쪽만 정확한 행 28. 미국 466(단독) / 494(합집합)</td>
+<td style="text-align: left;">두 컬럼 합집합. 지역 계층 개체 60. 두 컬럼 모두 오류인 경우는 복구 불가로 기록</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자위험등급</td>
+<td style="text-align: left;">해외: 컬럼 자체 없음</td>
+<td style="text-align: left;">국내 1~6등급. 6등급 21건 실재</td>
+<td style="text-align: left;">국내 값 범위 1~6 선언. 해외는 부재 선언</td>
+</tr>
+<tr>
+<td style="text-align: left;">통화</td>
+<td style="text-align: left;">국내 빈 값 3 · 센티넬 1</td>
+<td style="text-align: left;">국내 원화 99.8% · 해외 USD 전건</td>
+<td style="text-align: left;">변별력 없는 축. 판정 불가 즉답</td>
+</tr>
+<tr>
+<td style="text-align: left;">연금 위험 분류 (<code>pd_pen_risk_nm</code>)</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">값 3종(위험자산 · N · 안전자산 218). 운용사가 규정에 따라 부여</td>
+<td style="text-align: left;">값 목록을 근거문서에 명시. 목록 밖 값 사용 차단</td>
+</tr>
+<tr>
+<td style="text-align: left;">수익률</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">-100 은 센티넬(거래중단 · 상장폐지 110건, 종가 0 동반)</td>
+<td style="text-align: left;">센티넬 제외 규칙</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사 2컬럼 (국내 100/29) · 해외 382</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">펀드명 전체가 운용사 값으로 기재된 표기 99종. 구상호와 현 상호 별개</td>
+<td style="text-align: left;">운용사 개체 2,526. 구상호 · 후계 법인 속성</td>
+</tr>
+<tr>
+<td style="text-align: left;">기초지수 2컬럼 (국내 905/19) · 해외 1,850</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">동일 지수의 표기 변형(<code>KOSPI 200</code> · <code>KOSPI200 TR</code>)</td>
+<td style="text-align: left;">지수 정본 개체 3,169. 수익 유형 접미어를 계층으로</td>
+</tr>
+<tr>
+<td style="text-align: left;">편입표 종목명 (국내 10,695 · 해외 82,550)</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">티커 · ISIN · CUSIP · 이름이 열별로 분산</td>
+<td style="text-align: left;">종목 개체 27,969. 병합 우선순위 티커 &gt; ISIN &gt; 이름, 이름만 동일하면 비병합. 불투명 식별자 26% 는 값 사전에서 제외</td>
+</tr>
+<tr>
+<td style="text-align: left;">해외 기간수익률 · 추적오차 · 분배율 · 연금 여부 · 시계열</td>
+<td style="text-align: left;">컬럼 자체 없음</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">부재 선언(해외 6 · 국내 3)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>외부 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">도메인적 의미</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+<th style="text-align: left;">출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">국내 구성종목 테이블</td>
+<td style="text-align: left;">ETF 가 보유한 종목과 비중. 제시 예시 5문항 중 3문항이 요구</td>
+<td style="text-align: left;">75,859행. ETF 1,235 중 1,160 수록(93.9%)</td>
+<td style="text-align: left;">확장 테이블 적재. 마스터와 종목 코드로 연결하는 조인 계약. 편입 문형은 고정 질의식으로 처리</td>
+<td style="text-align: left;">KRX 공시</td>
+</tr>
+<tr>
+<td style="text-align: left;">해외 구성종목 테이블</td>
+<td style="text-align: left;">상동</td>
+<td style="text-align: left;">906,848행. 5,972 중 1,356 수록(22.7%). 보고 기준일 8종(최대 8개월 시차)</td>
+<td style="text-align: left;">티커 연결(ISIN 연결은 오배정 8건으로 폐기). 티커 없는 현금 · 파생 10,123행은 개체 미생성. 모수 · 보고 기준일 병기 강제</td>
+<td style="text-align: left;">SEC EDGAR NPORT-P</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수 코드북</td>
+<td style="text-align: left;">지수 정본과 변형(TR · CR · NR)의 관계</td>
+<td style="text-align: left;">99행</td>
+<td style="text-align: left;">지수 정본 규칙 + 계층 161</td>
+<td style="text-align: left;">지수 산출기관 명칭 규약</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사 이력 코드북</td>
+<td style="text-align: left;">상호 변경 · 합병</td>
+<td style="text-align: left;">구상호 5 · 후계 1</td>
+<td style="text-align: left;">운용사 개체의 구상호 · 후계 속성</td>
+<td style="text-align: left;">운용사 공시</td>
+</tr>
+<tr>
+<td style="text-align: left;">ETN 발행사 코드북</td>
+<td style="text-align: left;">ETN 의 발행 주체(증권사)</td>
+<td style="text-align: left;">19행</td>
+<td style="text-align: left;">ETF/ETN 분리 판정 근거</td>
+<td style="text-align: left;">발행사 공시</td>
+</tr>
+<tr>
+<td style="text-align: left;">자회사 관계</td>
+<td style="text-align: left;">모회사→자회사 (에코프로 계열)</td>
+<td style="text-align: left;">3건</td>
+<td style="text-align: left;">자회사 관계로 적재. 접지 시 1단 전개</td>
+<td style="text-align: left;">DART 사업보고서</td>
+</tr>
+</tbody>
+</table>
+<h3>2.1.4 공모펀드</h3>
+<p>23,676행 × 75컬럼. 행 단위가 펀드가 아닌 클래스이며, 사모 8,960행이 혼입되어 있고, 식별 코드 6종에 더미 값이 최대 49.2% 존재한다. 마스터에 없는 설정일 · 환매 규칙 · 구성종목은 웹 수집으로 보강하였고, 수집 후 재EDA 에서 판정 5건(보수 단위 등)을 갱신하였다.</p>
+<p><strong>기존 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">결측치</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">종목 번호 (<code>itm_no</code>) 행 단위</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">행 = 판매 클래스(23,676). 표준 종목번호는 18,948 중 18,909 가 1:1 이므로 묶음 키 아님</td>
+<td style="text-align: left;">행 단위 = 클래스로 선언. 개수는 펀드 단위</td>
+</tr>
+<tr>
+<td style="text-align: left;">펀드 키 (운용사 코드 + 운용사 관리번호)</td>
+<td style="text-align: left;">관리번호 NULL 소수</td>
+<td style="text-align: left;">운용사 내부 관리 번호. 관리번호 단독 연결 시 85,649쌍 중 5,616쌍(6.6%) 오부착</td>
+<td style="text-align: left;">복합키 확정. 펀드 단위 중복 제거 집계를 SQL 강제 규칙으로 적용. 클래스 수 병기</td>
+</tr>
+<tr>
+<td style="text-align: left;">판매 · 공모 구분 (<code>sale_yn</code> · <code>prvo_pbff_desc</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">사모 8,960 혼입. 판매완료 12,714행은 위험등급 · 수익률 99% 결측</td>
+<td style="text-align: left;">기본 모수(판매중 · 공모 8,969행 / 3,040펀드)를 SQL 강제 규칙으로 적용. 모수 명시</td>
+</tr>
+<tr>
+<td style="text-align: left;">예탁원 묶음 코드 (<code>rptt_ksd_itm_no</code>)</td>
+<td style="text-align: left;">더미 7,086행(29.9%). 전부 0 인 코드 5,308</td>
+<td style="text-align: left;">예탁원 묶음 코드. 동일 값끼리 묶었을 때 종목명 응집도 최고(공통접두 비율 중앙값 0.96)</td>
+<td style="text-align: left;">더미를 결측으로 판정하여 제외. 지식그래프 펀드 개체의 키(6,867)</td>
+</tr>
+<tr>
+<td style="text-align: left;">기타 식별 코드 4종</td>
+<td style="text-align: left;">더미 11,655(49.2%) · 4,668(0 채움 170 포함) · 11,476 · 2,370</td>
+<td style="text-align: left;">형식만 갖춘 무의미 값. NULL 이 아니므로 연결 시 한 값에 1만 행 결합</td>
+<td style="text-align: left;">연결 · 개체 키에서 제외. 지정 컬럼에만 적용(채권 <code>AAA</code> 8,722행 오탐 방지)</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자위험등급 (<code>zrin_fd_ivst_risk_gcd</code>)</td>
+<td style="text-align: left;">NULL 14,987(63%) = 미수록</td>
+<td style="text-align: left;">1~6등급. 1 = 매우 높은 위험. 0등급 없음</td>
+<td style="text-align: left;">값 범위 1~6 선언. "등급 없음" 고지, 유추 금지</td>
+</tr>
+<tr>
+<td style="text-align: left;">순자산 (<code>fd_nast_suma</code>)</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">클래스별 중복 기재. 상위가 MMF 138행으로 채워짐(최대 12.4조)</td>
+<td style="text-align: left;">합산 금지, 펀드 단위 최대값. MMF 포함/제외 병렬 제시</td>
+</tr>
+<tr>
+<td style="text-align: left;">수익률 8기간 · 1주일 수익률</td>
+<td style="text-align: left;">1주일 전건 NULL</td>
+<td style="text-align: left;">8기간 전부 누적 수익률. 연환산 없음</td>
+<td style="text-align: left;">기간 미지정 시 1년 기본값 + 기준 고지. 연환산 · 1주일은 판정 불가 즉답</td>
+</tr>
+<tr>
+<td style="text-align: left;">보수 4컬럼</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">단위 ‰ (마스터 합 ÷ 10 = 설명서 총보수, 8,925건 대조)</td>
+<td style="text-align: left;">÷10 환산은 SQL 식으로, 기호는 반환 직전 고정. 총보수 = 4항목 합</td>
+</tr>
+<tr>
+<td style="text-align: left;">속성 태그 (<code>prfd_attr_cds</code>)</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">코드 210종 · 15축이 쉼표로 연결된 다중값. 부분 일치 시 '10' 이 '110' 에 오탐</td>
+<td style="text-align: left;">속성 개체 191 · 국가 개체 17. 토큰 단위 정확 일치식</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사 · 수탁사 코드 · 벤치마크</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">운용사 · 수탁사는 코드만 존재하고 명칭 컬럼 없음 · 벤치마크 389종은 표기 변형</td>
+<td style="text-align: left;">코드북 → 운용사 · 수탁사 개체(공식 명칭 속성) · 벤치마크는 지수 개체로 접지(3도메인 공유)</td>
+</tr>
+<tr>
+<td style="text-align: left;">설립국 (<code>fd_estb_ctry_cd</code>)</td>
+<td style="text-align: left;"><code>'000'</code> 8,561(95.4%) = 미기재</td>
+<td style="text-align: left;">설립국 ≠ 투자지역</td>
+<td style="text-align: left;">판정 불가 즉답("국내 설립 펀드 수" 산출 불가)</td>
+</tr>
+<tr>
+<td style="text-align: left;">판매통제 구분 (<code>pfiv_sale_cntl_tcd</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">코드 의미 미제공(<code>'00'</code> 8,912 · <code>'01'</code> 45 · <code>'02'</code> 12)</td>
+<td style="text-align: left;">판정 불가 즉답("전문투자자 전용" 판정 불가)</td>
+</tr>
+<tr>
+<td style="text-align: left;">이자/배당 구분 (<code>int_dvd_desc</code>)</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">기본 모수 전건 <code>'배당'</code></td>
+<td style="text-align: left;">판정 불가 즉답(구분 불성립)</td>
+</tr>
+<tr>
+<td style="text-align: left;">개인/법인 · 해외 구분</td>
+<td style="text-align: left;">없음</td>
+<td style="text-align: left;">개인/법인의 <code>'해당없음'</code> 6,864 는 일반 펀드(결측 아님) · 해외 4,483 · 국내외혼합 878 · 국내 3,498</td>
+<td style="text-align: left;">개인 가입 가능 = 개인 또는 해당없음 · 해외 투자 = 해외 또는 국내외혼합(혼합 포함 고지)</td>
+</tr>
+<tr>
+<td style="text-align: left;">좌수 · 운용역 · 기준가 시계열 · 보유 이력 · 운용 전략 서술</td>
+<td style="text-align: left;">컬럼 자체 없음</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">부재 선언 5건</td>
+</tr>
+</tbody>
+</table>
+<p><strong>외부 데이터 의미 처리</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">피쳐</th>
+<th style="text-align: left;">도메인적 의미</th>
+<th style="text-align: left;">값의 의미</th>
+<th style="text-align: left;">처리 방식</th>
+<th style="text-align: left;">출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">펀드 상세 페이지 테이블</td>
+<td style="text-align: left;">설정일 · 환매 규칙 · 설명서 보수 · 클래스 설명 · 모펀드명</td>
+<td style="text-align: left;">10,565행 · 관측일 2026-08-18. 수록률 설정일 93.7% · 환매수수료 3.3% · 클래스 설명 92.2%</td>
+<td style="text-align: left;">준정적 사실만 적재. 순자산 · 수익률 시계열은 기준일 불일치로 비적재. 종목 번호로 연결. 수록률 병기</td>
+<td style="text-align: left;">미래에셋증권 웹 상품 페이지</td>
+</tr>
+<tr>
+<td style="text-align: left;">펀드 구성종목 테이블</td>
+<td style="text-align: left;">펀드 보유 종목과 비중</td>
+<td style="text-align: left;">59,206행. 클래스 묶음당 대표 1클래스. 행별 기준일</td>
+<td style="text-align: left;">펀드 키(복합키)로 연결. 관리번호 단독 연결 금지. 편입 문형은 부질의 기반 고정 질의식</td>
+<td style="text-align: left;">미래에셋증권 웹</td>
+</tr>
+<tr>
+<td style="text-align: left;">간이투자설명서 PDF</td>
+<td style="text-align: left;">수탁사 · 설정 유형 · 보수</td>
+<td style="text-align: left;">표본 수집(수탁사 18코드 × 2펀드 · 설정유형 30)</td>
+<td style="text-align: left;">2차 마스터가 보수 · 단위를 직접 제공하여 보수 단위 확정용 대조 자료로 강등</td>
+<td style="text-align: left;">금융투자협회 공시 PDF</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사 · 수탁사 코드북</td>
+<td style="text-align: left;">코드 → 법인명</td>
+<td style="text-align: left;">275종 · 50종</td>
+<td style="text-align: left;">운용사 · 수탁사 개체. 약칭 · 공식 명칭 속성 분리</td>
+<td style="text-align: left;">금융투자협회 · 운용사 공시</td>
+</tr>
+<tr>
+<td style="text-align: left;">속성 코드북</td>
+<td style="text-align: left;">속성 태그의 의미 · 축</td>
+<td style="text-align: left;">210종 · 축 15. 표본 소수 확정 태그 31종 포함</td>
+<td style="text-align: left;">속성 개체. 표본 소수 태그도 등록(실사용 접지 192/192)</td>
+<td style="text-align: left;">마스터 값 전수 대조</td>
+</tr>
+</tbody>
+</table>
+<h3>2.1.5 검증 결과</h3>
+<p>정제 · 수집 산출물은 빌드 검증 7종과 커버리지 리포트로 검증된다. 실제 검출 항목은 다음과 같다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">장치</th>
+<th style="text-align: left;">검출 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">빌드 검증 7종</td>
+<td style="text-align: left;">2차 전환 시 값 불일치 12건 · 라벨 충돌 8개체('중국' · 'ETF' · '국내'가 상품군 명사 · 지역과 충돌)</td>
+</tr>
+<tr>
+<td style="text-align: left;">커버리지 리포트</td>
+<td style="text-align: left;">해외 투자지역 영문 컬럼 23종의 지역 개체 미연결 0/23 → 87% 복구</td>
+</tr>
+<tr>
+<td style="text-align: left;">교차 대조</td>
+<td style="text-align: left;">거래소 코드 <code>AMX</code>=AMEX 오독을 VOO · SPY 상장 사실로 정정 · 펀드 보수 단위 ‰ 을 8,925건 대조로 확정</td>
+</tr>
+<tr>
+<td style="text-align: left;">개체 전수조사</td>
+<td style="text-align: left;">모펀드 717개체의 마스터 매칭 0/717 → 생성 중단 · 속성 태그 31종 미등록 검출</td>
+</tr>
+<tr>
+<td style="text-align: left;">수치 단일 출처</td>
+<td style="text-align: left;">문서 간 불일치(더미 건수 11,611 vs 실측 11,655)를 생성기 편입으로 차단</td>
+</tr>
+<tr>
+<td style="text-align: left;">오답 → 회귀 승격</td>
+<td style="text-align: left;">서버 오답의 평가 문항 승격 — ETF 29건 · 채권 96건 · 펀드 78문항</td>
+</tr>
+</tbody>
+</table>
+<p>복구 불가 항목: 투자지역 두 컬럼이 모두 오류인 상품(값 비수정 원칙의 비용), 채권 신용등급 결측 18.4%, 펀드 위험등급 결측 63%, 해외 ETF 구성종목 수록률 22.7%.</p>
+<hr />
+<h2>2.2 온톨로지 엔지니어링</h2>
+<p>§2.1 의 판정은 §1.5 의 원칙에 따라 두 형태로 배치된다. <strong>프롬프트용 규칙</strong>은 그 값으로 무엇을 어떻게 물어야 하는지를 안내하고, <strong>조회용 지식그래프</strong>는 표기가 데이터의 어느 값인지를 결정론적으로 공급한다. 답할 수 없는 축은 <strong>제약</strong>으로 선언하여 생성 이전에 차단한다. 이하 도메인별로 두 형태의 실물을 제시한다.</p>
+<h3>2.2.1 배치 기준</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">판정의 성격</th>
+<th style="text-align: left;">배치</th>
+<th style="text-align: left;">사유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">값의 실재 · 표기 변형 · 계층 관계</td>
+<td style="text-align: left;">지식그래프</td>
+<td style="text-align: left;">모델의 재량이 개입하면 표기 창작이 발생한다</td>
+</tr>
+<tr>
+<td style="text-align: left;">집계 단위 · 모수 · 단위 환산 · 정렬 축 · 결측 고지</td>
+<td style="text-align: left;">프롬프트 규칙</td>
+<td style="text-align: left;">데이터에 값으로 존재하지 않는 판정이므로 그래프에 담을 수 없다</td>
+</tr>
+<tr>
+<td style="text-align: left;">존재하지 않는 축 · 값 범위 밖 · 판정 불가 컬럼</td>
+<td style="text-align: left;">제약</td>
+<td style="text-align: left;">답변을 생성해서는 안 되는 질의이므로 모델 호출 이전에 종결한다</td>
+</tr>
+<tr>
+<td style="text-align: left;">다의어 · 사람의 선택이 필요한 축</td>
+<td style="text-align: left;">프롬프트 규칙(되묻기)</td>
+<td style="text-align: left;">데이터로 확정할 수 없으므로 단정하지 않고 되묻거나 병렬 제시한다</td>
+</tr>
+</tbody>
+</table>
+<p>규칙 하나는 조건식만 기재하지 않고 <strong>조건 · 근거 · 적용 범위 · 반례</strong>의 네 요소를 함께 기록한다. 조건만 기재한 규칙이 반대 방향으로 오작동한 사례(보수 조건이 보수를 묻지 않은 질의에 적용되어 모수가 축소)가 이 형식을 정립한 계기이다.</p>
+<p>선언에서 산출물을 생성하는 빌드는 검증 7종을 통과하지 못하면 산출물을 만들지 않는다 — 죽은 별칭(선언한 값이 데이터에 없음) · 값 충돌(한 값이 두 개체에 연결) · 미완 참조 · 코드북 출처·기준일 위반 · 미지 컬럼 · 부재 선언 대상의 실재 · 별칭 확장 대상 부재. 따라서 선언과 실물이 어긋난 상태로 배포되는 경로가 없다.</p>
+<h3>2.2.2 국내채권</h3>
+<h4>① 프롬프트용 규칙 — 도메인상 유의해야 할 조건</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">규칙</th>
+<th style="text-align: left;">조건</th>
+<th style="text-align: left;">근거 (데이터 사실)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">구매가능 모수</td>
+<td style="text-align: left;">원화 표시이고 만기가 판정 기준일 이후</td>
+<td style="text-align: left;">매수 가능 수량 컬럼은 지침상 무효. 만기 미경과 21,814행</td>
+</tr>
+<tr>
+<td style="text-align: left;">종목 단위 집계</td>
+<td style="text-align: left;">개수는 종목 번호 기준 중복 제거</td>
+<td style="text-align: left;">21,882행 = 20,497종목. 장내 · 장외 · 판매 물량 단위로 1,078종목이 2~4행</td>
+</tr>
+<tr>
+<td style="text-align: left;">등급 서열</td>
+<td style="text-align: left;">이상 · 이하 조건은 서열 집합으로 전개, 단일 등급 등호는 오답</td>
+<td style="text-align: left;">서열이 데이터에 없음. 단일 등급으로 조회 시 모수 596 중 49행</td>
+</tr>
+<tr>
+<td style="text-align: left;">등급 표기 정규화</td>
+<td style="text-align: left;">사용자 표기와 데이터 표기의 대응</td>
+<td style="text-align: left;">데이터는 중간값을 <code>AA0</code> 로 표기</td>
+</tr>
+<tr>
+<td style="text-align: left;">결측 등급 고지</td>
+<td style="text-align: left;">국공채는 미부여, 회사채 · 특수채는 미수록으로 구분. 등급 조건 질의에서 결측은 모수 밖임을 명시</td>
+<td style="text-align: left;">결측 4,020행 = 국공채 2,840 + 특수채 254 + 회사채 926</td>
+</tr>
+<tr>
+<td style="text-align: left;">종류 확정</td>
+<td style="text-align: left;">통칭을 대분류가 아닌 실값 조건으로 변환</td>
+<td style="text-align: left;">국고채를 대분류로 집계하면 2,840종목, 실제 295종목</td>
+</tr>
+<tr>
+<td style="text-align: left;">정렬 축 고정</td>
+<td style="text-align: left;">질의가 지정한 축으로만 정렬하고 동률은 2차 키로 확정</td>
+<td style="text-align: left;">축 치환 시 값은 전부 실재하므로 오류가 드러나지 않음</td>
+</tr>
+<tr>
+<td style="text-align: left;">구조 상이 상품 분리</td>
+<td style="text-align: left;">할인채 · 영구채는 추천 · 랭킹 축에서 분리, 조건검색에는 포함</td>
+<td style="text-align: left;">할인채 689행은 표면금리 란에 발행 할인율, 영구채 266행은 만기일 란에 콜 개시일</td>
+</tr>
+<tr>
+<td style="text-align: left;">범주 평균 비교 제한</td>
+<td style="text-align: left;">범주 간 평균 비교 시 구성 효과 고지</td>
+<td style="text-align: left;">국공채 듀레이션 평균 3.97년 &gt; 회사채 1.99년</td>
+</tr>
+<tr>
+<td style="text-align: left;">되묻기 4종</td>
+<td style="text-align: left;">위험 · 저렴 · 유사 기준 · 등급 표기</td>
+<td style="text-align: left;">"위험"은 투자위험등급 · 신용등급 · 금리위험 세 축이며 신용위험과 금리위험은 반대 방향</td>
+</tr>
+</tbody>
+</table>
+<h4>② 조회용 지식그래프 — 개체와 관계</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">개체</th>
+<th style="text-align: right;">규모</th>
+<th style="text-align: left;">연결 컬럼</th>
+<th style="text-align: left;">표기 통합 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">발행사</td>
+<td style="text-align: right;">1,816</td>
+<td style="text-align: left;">발행사명</td>
+<td style="text-align: left;">고유값 1,818 을 법인 키 기준 병합(<code>(주)</code> 위치 · 꼬리 공백 제거). 통칭은 목록이 아니라 변환 규칙(접두 '한국' 제거 · 접미 '공사' · '공단' 제거 · 최소 길이 4 · 충돌 금지)으로 86개 자동 생성. 로마자↔한글 음역은 자모 대응표로 양방향 변환</td>
+</tr>
+<tr>
+<td style="text-align: left;">신용등급</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: left;">신용등급</td>
+<td style="text-align: left;">외부 서열표 기반. 표준등급 20 을 순위 1~20 개체로 두고 투자/투기 두 밴드를 상위 개념으로 연결. 적재분에 없는 6종은 보류 상태 유지</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자위험등급</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">위험등급 코드</td>
+<td style="text-align: left;">값 범위 0~6 선언. <code>'00'</code> 은 결측이 아니라 등급 부여 대상 아님</td>
+</tr>
+<tr>
+<td style="text-align: left;">통화</td>
+<td style="text-align: right;">1 (실재)</td>
+<td style="text-align: left;">통화 코드</td>
+<td style="text-align: left;">상수 컬럼이므로 축으로 사용하지 않음</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">관계 · 계층</th>
+<th style="text-align: left;">내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">등급 ⊂ 밴드</td>
+<td style="text-align: left;">투자등급(순위 1~10) · 투기등급(11~20). 빌드 시점에 밴드→등급 전개</td>
+</tr>
+<tr>
+<td style="text-align: left;">부재 선언 11</td>
+<td style="text-align: left;">자산군 · 기초지수 · 투자지역 · 등급 이력 · 금리 이력 · 업종 · 이자지급주기 · 거래량 · 최소투자금액 · 수수료 · 발행사 재무</td>
+</tr>
+</tbody>
+</table>
+<p>부재 선언의 절반은 "어디까지 차단하지 않을지"의 결정이다. 어휘를 세 층(무조건 차단 · 조건부 차단 · 계속 응답)으로 나누고 층을 정할 때마다 기존 문항 전수를 재실행하여 오차단이 없음을 확인한 뒤 반영하였다. 이자지급주기를 전역 규칙으로 두었다면 오류였다. 동일 축이 국내ETF 에는 실재한다(분기 698 · 연 306 · 월 196). <strong>부재는 도메인의 성질이지 어휘의 성질이 아니다.</strong></p>
+<h3>2.2.3 ETF (국내 · 해외)</h3>
+<h4>① 프롬프트용 규칙</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">규칙</th>
+<th style="text-align: left;">조건</th>
+<th style="text-align: left;">근거 (데이터 사실)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">상품군 한정</td>
+<td style="text-align: left;">상장지수펀드만 조회 대상</td>
+<td style="text-align: left;">국내 545건 · 해외 65건이 상장지수증권(ETN). 증권사 발행 채무증권으로 보수 개념이 상이</td>
+</tr>
+<tr>
+<td style="text-align: left;">보수 유효</td>
+<td style="text-align: left;">총보수 0 초과만. 정렬 · 필터 · 상위 N 에만 적용하고 보수를 묻지 않은 질의에는 미적용. 유효 모수 병기</td>
+<td style="text-align: left;">국내 상장 1,235 중 값 존재 67 · 0 은 150 · 빈 값 1,018. 설명서 확인 결과 0 은 미입력</td>
+</tr>
+<tr>
+<td style="text-align: left;">인버스 방향 유도</td>
+<td style="text-align: left;">방향은 상품명, 크기는 배수 절대값</td>
+<td style="text-align: left;">상품명에 '인버스' 235건 중 배수가 음수인 것 23건</td>
+</tr>
+<tr>
+<td style="text-align: left;">지역 합집합</td>
+<td style="text-align: left;">한글 · 영문 두 컬럼의 합집합으로 판정</td>
+<td style="text-align: left;">한쪽만 정확한 행 28. 미국 466(단독) / 494(합집합)</td>
+</tr>
+<tr>
+<td style="text-align: left;">구성종목 조인 계약</td>
+<td style="text-align: left;">확장 테이블과의 연결 키를 고정</td>
+<td style="text-align: left;">표준코드 연결은 두 상품에 걸친 63종에서 오배정 8건 확인되어 폐기</td>
+</tr>
+<tr>
+<td style="text-align: left;">보고 기준일 병기</td>
+<td style="text-align: left;">해외 구성종목 응답에 모수와 보고 기준일 명시</td>
+<td style="text-align: left;">보고 기준일 8종, 최대 8개월 시차. 수록률 22.7%</td>
+</tr>
+<tr>
+<td style="text-align: left;">연금 축</td>
+<td style="text-align: left;">연금 거래 가능 여부와 연금 위험 분류를 함께 사용</td>
+<td style="text-align: left;">연금 위험 분류는 값 3종(위험자산 · N · 안전자산 218)</td>
+</tr>
+<tr>
+<td style="text-align: left;">범주값 한정</td>
+<td style="text-align: left;">근거문서의 값 목록 밖 표기 사용 금지</td>
+<td style="text-align: left;">데이터에 0건인 값을 조건으로 사용하면 항상 0행</td>
+</tr>
+</tbody>
+</table>
+<h4>② 조회용 지식그래프</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">개체</th>
+<th style="text-align: right;">규모</th>
+<th style="text-align: left;">연결 컬럼</th>
+<th style="text-align: left;">표기 통합 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">종목</td>
+<td style="text-align: right;">27,969</td>
+<td style="text-align: left;">구성종목 테이블의 종목명 · 티커 · 표준코드</td>
+<td style="text-align: left;">병합 우선순위 티커 &gt; 표준코드 &gt; 명칭. <strong>명칭만 동일하면 병합하지 않는다.</strong> 불투명 식별자 26% 는 접지 기여가 없어 값 사전에서 제외</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수</td>
+<td style="text-align: right;">3,169</td>
+<td style="text-align: left;">기초지수 2컬럼(국내) · 1컬럼(해외)</td>
+<td style="text-align: left;">정본 개체 + 수익 유형 접미어를 계층으로 연결</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사</td>
+<td style="text-align: right;">2,526</td>
+<td style="text-align: left;">운용사 2컬럼(국내) · 1컬럼(해외)</td>
+<td style="text-align: left;">펀드명 전체가 기재된 표기 99종을 개체 하나에 연결. 구상호 · 후계 법인 속성</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자지역</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: left;">한글 · 영문 · 신규 영문 3원천</td>
+<td style="text-align: left;">국가 ⊂ 권역 ⊂ 글로벌 계층</td>
+</tr>
+<tr>
+<td style="text-align: left;">자산군 · 위험등급 · 통화</td>
+<td style="text-align: right;">9 · 7 · 8</td>
+<td style="text-align: left;">각 분류 컬럼</td>
+<td style="text-align: left;">국내 위험등급 값 범위 1~6 선언</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">관계 · 계층</th>
+<th style="text-align: left;">내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">지수 → 자산군 · 지수 → 지역</td>
+<td style="text-align: left;">지수로 자산군 · 지역을 조회</td>
+</tr>
+<tr>
+<td style="text-align: left;">자회사 → 모회사</td>
+<td style="text-align: left;">계열 관계. 접지 시 1단 전개</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수 변형 ⊂ 정본</td>
+<td style="text-align: left;">수익 유형 접미어 통합</td>
+</tr>
+<tr>
+<td style="text-align: left;">상품종류 서로소</td>
+<td style="text-align: left;">상장지수펀드 ⟂ 상장지수증권</td>
+</tr>
+<tr>
+<td style="text-align: left;">부재 선언 9</td>
+<td style="text-align: left;">국내 3(신용등급 · 구성종목 시계열 · 기준가 시계열) · 해외 6(위험등급 · 신용등급 · 기간수익률 · 추적오차 · 분배율 · 연금 여부)</td>
+</tr>
+</tbody>
+</table>
+<p>구성종목 관계는 관계 테이블로 두지 않았다. 국내 75,859 · 해외 906,848행이므로 그래프가 크게 증가하며, 수집 테이블 자체가 이미 관계 목록이고 조인이 탐색을 대신한다. <strong>그래프로 표현할 수 있다는 것과 그래프로 저장해야 한다는 것은 다르다.</strong></p>
+<p>테이블 축(데이터 출처)과 상품종류 축(실제 분류)을 별개로 둔 것이 이 도메인의 핵심 판단이다. 국내ETF 테이블 클래스를 상장지수펀드의 하위로 두면 ETN 행까지 펀드로 분류되어 서로소 선언과 모순된다. 구분 컬럼이 판별하도록 하여, 인버스 조건에 해당하는 235건 중 189건(80%)이 ETN 인 상황에서도 펀드 46건만 응답한다.</p>
+<h3>2.2.4 공모펀드</h3>
+<h4>① 프롬프트용 규칙</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">규칙</th>
+<th style="text-align: left;">조건</th>
+<th style="text-align: left;">근거 (데이터 사실)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">기본 모수</td>
+<td style="text-align: left;">판매중 · 공모만</td>
+<td style="text-align: left;">사모 8,960행 혼입. 기본 모수 8,969행 / 3,040펀드. 판매완료 12,714행은 위험등급 · 수익률 99% 결측</td>
+</tr>
+<tr>
+<td style="text-align: left;">펀드 단위 집계</td>
+<td style="text-align: left;">개수는 펀드 키(운용사 코드 + 관리번호) 중복 제거, 클래스 수 병기</td>
+<td style="text-align: left;">행 단위가 판매 클래스(23,676). 표준 종목번호는 18,948 중 18,909 가 1:1 이므로 묶음 키가 아님</td>
+</tr>
+<tr>
+<td style="text-align: left;">더미 식별코드 제외</td>
+<td style="text-align: left;">형식만 갖춘 값을 연결 · 개체 키에서 제외</td>
+<td style="text-align: left;">최대 49.2%. 전부 0 인 코드 5,308행. NULL 이 아니므로 연결 시 한 값에 1만 행 결합</td>
+</tr>
+<tr>
+<td style="text-align: left;">순자산 집계</td>
+<td style="text-align: left;">합산 금지, 펀드 단위 최대값</td>
+<td style="text-align: left;">클래스별 중복 기재</td>
+</tr>
+<tr>
+<td style="text-align: left;">수익률 기간</td>
+<td style="text-align: left;">기간 미지정 시 1년 기본값 + 누적 기준 명시</td>
+<td style="text-align: left;">8기간 전부 누적. 연환산 항목 없음</td>
+</tr>
+<tr>
+<td style="text-align: left;">보수 단위 환산</td>
+<td style="text-align: left;">환산은 조회식에서 수행하고 기호는 반환 직전 고정</td>
+<td style="text-align: left;">마스터 4항목 합의 1/10 이 설명서 총보수와 일치(8,925건 대조)</td>
+</tr>
+<tr>
+<td style="text-align: left;">설명서 항목 조인</td>
+<td style="text-align: left;">설정일 · 환매 규칙은 상세 페이지 테이블 연결, 수록률 병기</td>
+<td style="text-align: left;">마스터에 없음. 수록률 설정일 93.7% · 환매수수료 3.3%</td>
+</tr>
+<tr>
+<td style="text-align: left;">개인 · 해외 구분</td>
+<td style="text-align: left;">개인 가입 가능은 '해당없음' 포함, 해외 투자는 혼합 포함 여부 고지</td>
+<td style="text-align: left;">'해당없음' 6,864행은 결측이 아니라 일반 펀드. 해외 4,483 · 혼합 878 · 국내 3,498</td>
+</tr>
+<tr>
+<td style="text-align: left;">되묻기 7종</td>
+<td style="text-align: left;">수익률 · 보수 · 등급 · 펀드명 · 규모 · 클래스 · 안전</td>
+<td style="text-align: left;">브랜드만으로 조회 시 962행/236펀드. 순자산 상위가 단기금융상품 138행으로 점유. 위험등급 최저 등급과 원금보존추구 태그는 별개 개념</td>
+</tr>
+</tbody>
+</table>
+<h4>② 조회용 지식그래프</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">개체</th>
+<th style="text-align: right;">규모</th>
+<th style="text-align: left;">연결 컬럼</th>
+<th style="text-align: left;">표기 통합 방식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">펀드</td>
+<td style="text-align: right;">6,867</td>
+<td style="text-align: left;">예탁원 묶음 코드</td>
+<td style="text-align: left;">더미 제외 후 묶음. 동일 값끼리 묶었을 때 종목명 공통접두 비율 중앙값 0.96 으로 응집도 최고</td>
+</tr>
+<tr>
+<td style="text-align: left;">운용사 · 수탁사</td>
+<td style="text-align: right;">275 · 50</td>
+<td style="text-align: left;">운용사 · 수탁사 코드</td>
+<td style="text-align: left;">마스터에 명칭 컬럼이 없어 코드북으로 생성. 약칭이 라벨 길이 하한에 걸리는 문제는 공식 명칭 속성 분리로 해소</td>
+</tr>
+<tr>
+<td style="text-align: left;">펀드 속성</td>
+<td style="text-align: right;">191</td>
+<td style="text-align: left;">속성 태그 컬럼</td>
+<td style="text-align: left;">코드 210종 15축이 쉼표로 연결된 다중값. 부분 일치 시 오탐되므로 토큰 단위 정확 일치식 부여</td>
+</tr>
+<tr>
+<td style="text-align: left;">국가</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: left;">속성 태그의 국가 태그</td>
+<td style="text-align: left;">판매중 · 공모 0행인 국가 5종도 "없음"을 응답할 근거로 유지</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수</td>
+<td style="text-align: right;">(공유)</td>
+<td style="text-align: left;">벤치마크</td>
+<td style="text-align: left;">389종을 지수 개체로 접지 — 3도메인 공유</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">관계 · 계층</th>
+<th style="text-align: left;">내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">부재 선언 5</td>
+<td style="text-align: left;">운용 전략 서술 · 좌수 · 운용역 · 기준가 시계열 · 보유 이력</td>
+</tr>
+<tr>
+<td style="text-align: left;">판정 불가 즉답 7</td>
+<td style="text-align: left;">아래 표</td>
+</tr>
+</tbody>
+</table>
+<p><strong>출구 없는 개체는 생성하지 않는다.</strong> 초기 빌드에는 설명서 텍스트에서 추출한 모펀드 717개체와 자펀드→모펀드 관계 1,704건이 있었으나 생성을 중단하였다. 모펀드 명칭이 마스터와 완전 일치하는 것이 0/717 이라 조회식에 사용할 코드가 없었고, 런타임이 해당 관계를 참조하지도 않았다. 개체의 계약은 "라벨로 매칭하고 별칭 코드로 조회한다"이며 이를 충족하지 못하는 개체는 두지 않는다.</p>
+<p><strong>판정 불가 즉답 7건</strong>은 컬럼은 존재하나 그 컬럼으로 답할 수 없는 경우이다. 이런 질의를 모델에 넘기면 반드시 무언가를 집계한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">항목</th>
+<th style="text-align: left;">데이터 사실</th>
+<th style="text-align: left;">응답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">연평균 · 연환산 수익률</td>
+<td style="text-align: left;">8기간 전부 누적</td>
+<td style="text-align: left;">미수록 고지 + 8기간 안내</td>
+</tr>
+<tr>
+<td style="text-align: left;">환매수수료 '없음'</td>
+<td style="text-align: left;">조항 수록 297행/106펀드 전부 부과 서술, 나머지는 조항 미수록(≠없음)</td>
+<td style="text-align: left;">확정 불가 고지</td>
+</tr>
+<tr>
+<td style="text-align: left;">A/C 클래스 유불리</td>
+<td style="text-align: left;">쌍 보유 121펀드 전부 A 판매보수 &lt; C. 유불리는 투자 기간에 좌우</td>
+<td style="text-align: left;">구조 설명 + 기간 되묻기</td>
+</tr>
+<tr>
+<td style="text-align: left;">국내 설립 펀드</td>
+<td style="text-align: left;">설립국 미기재 8,561 = 95.4%</td>
+<td style="text-align: left;">산출 불가 + 투자지역은 별개 축 안내</td>
+</tr>
+<tr>
+<td style="text-align: left;">전문투자자 전용</td>
+<td style="text-align: left;">판매통제 코드 의미 미제공</td>
+<td style="text-align: left;">판정 불가 고지</td>
+</tr>
+<tr>
+<td style="text-align: left;">1주일 수익률</td>
+<td style="text-align: left;">전건 결측</td>
+<td style="text-align: left;">미수록. 다른 기간으로 무단 치환하지 않음</td>
+</tr>
+<tr>
+<td style="text-align: left;">이자형/배당형</td>
+<td style="text-align: left;">기본 모수 전건 '배당'</td>
+<td style="text-align: left;">"0개"가 아니라 구분 불성립 고지</td>
+</tr>
+</tbody>
+</table>
+<h3>2.2.5 통합 지식그래프</h3>
+<p>도메인 절이 셋이어도 온톨로지는 하나이다. 공유 개체 11종과 관계 3종이 세 도메인을 가로지른다.</p>
+<p><strong>[그림 3 — 통합 온톨로지]</strong> 중앙에 공유 개체 11종, 외곽에 테이블 클래스 4개, 연결선은 컬럼, 끊긴 선은 부재 선언.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">공유 개체</th>
+<th style="text-align: right;">규모</th>
+<th style="text-align: left;">닿는 도메인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">운용사</td>
+<td style="text-align: right;">2,526</td>
+<td style="text-align: left;">채권(발행사) · 국내ETF · 해외ETF · 펀드</td>
+</tr>
+<tr>
+<td style="text-align: left;">통화</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">4테이블 전부</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수</td>
+<td style="text-align: right;">3,169</td>
+<td style="text-align: left;">국내ETF · 해외ETF · 펀드(벤치마크)</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자지역</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: left;">국내ETF · 해외ETF · 펀드</td>
+</tr>
+<tr>
+<td style="text-align: left;">자산군</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">국내ETF · 해외ETF · 펀드</td>
+</tr>
+<tr>
+<td style="text-align: left;">종목</td>
+<td style="text-align: right;">27,969</td>
+<td style="text-align: left;">국내ETF · 해외ETF · 펀드 (구성종목 경유)</td>
+</tr>
+<tr>
+<td style="text-align: left;">투자위험등급</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">채권(0~6) · 국내ETF(1~6) · 펀드(1~6)</td>
+</tr>
+<tr>
+<td style="text-align: left;">신용등급</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: left;">채권</td>
+</tr>
+<tr>
+<td style="text-align: left;">펀드 · 펀드 속성 · 국가</td>
+<td style="text-align: right;">6,867 · 191 · 17</td>
+<td style="text-align: left;">펀드</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">관계 · 계층</th>
+<th style="text-align: right;">규모</th>
+<th style="text-align: left;">용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">지수 → 자산군</td>
+<td style="text-align: right;">3,169</td>
+<td style="text-align: left;">지수로 자산군 조회</td>
+</tr>
+<tr>
+<td style="text-align: left;">지수 → 지역</td>
+<td style="text-align: right;">2,532</td>
+<td style="text-align: left;">지수로 투자지역 조회</td>
+</tr>
+<tr>
+<td style="text-align: left;">자회사 → 모회사</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">계열 전개</td>
+</tr>
+<tr>
+<td style="text-align: left;">계층 (지역 · 등급 · 지수)</td>
+<td style="text-align: right;">9,969</td>
+<td style="text-align: left;">상위 개념 질의를 하위 값 집합으로 전개</td>
+</tr>
+</tbody>
+</table>
+<p>통합의 효과는 교차 질의에서 나타난다. 특정 종목을 보유한 국내ETF · 해외ETF · 펀드를 함께 조회할 때, 해당 종목 개체 하나에 국내 구성종목의 티커, 해외 구성종목의 식별자, 펀드 구성종목의 표준코드가 별칭으로 연결되어 있으므로 접지 1회로 조인 키 3종을 획득한다. 도메인별 그래프였다면 접지가 3회 발생하고 표기 대응을 모델이 알아야 했다. 라벨 충돌은 구조로 차단한다. '중국' · 'ETF' · '국내' 같은 라벨이 상품군 명사나 지역을 가로채는 경우를, 명칭을 하드코딩하지 않고 빌더가 라우터 어휘와 지식그래프 라벨을 대조하여 충돌 개체 8개를 매칭 키에서 제외하는 방식으로 해소하였다.</p>
+<hr />
+<h2>2.3 검색 방법론 선택 근거</h2>
+<p>원천이 관계형 마스터이고 답은 대부분 SQL 한 문장으로 표현된다. "판매 가능한 원화채권 중 AA- 이상"은 유사 문서를 찾는 문제가 아니라 조건 세 개를 정확히 조립하는 문제이다. 고려한 대안과 채택하지 않은 사유를 함께 기재한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">방법</th>
+<th style="text-align: left;">본 과제에서의 문제</th>
+<th style="text-align: left;">선택</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">벡터 검색 (임베딩 유사도)</td>
+<td style="text-align: left;">종목명이 유사한 별개 종목, 등급이 인접한 별개 등급을 근접으로 판정한다. 개수 · 정렬 · 집계를 수행할 수 없다</td>
+<td style="text-align: left;">배제</td>
+</tr>
+<tr>
+<td style="text-align: left;">그래프 탐색 (실행 중 재귀)</td>
+<td style="text-align: left;">응답 예산 안에 계층 · 계열 전개를 매 질의마다 수행하기 어렵다</td>
+<td style="text-align: left;">빌드 시점에 계층 9,969 전개, 실행 중 1회 참조</td>
+</tr>
+<tr>
+<td style="text-align: left;">모델 파인튜닝</td>
+<td style="text-align: left;">데이터 갱신 시 재학습이 필요하고 응답 근거를 추적할 수 없다</td>
+<td style="text-align: left;">모델 고정, 근거문서를 매 질의 조립</td>
+</tr>
+<tr>
+<td style="text-align: left;">규칙 기반 SQL 생성 (모델 미사용)</td>
+<td style="text-align: left;">질의 표현의 다양성을 규칙으로 전부 포괄할 수 없다</td>
+<td style="text-align: left;">생성은 모델, 판정은 선언과 코드</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SQL 생성 + 온톨로지 통제 (채택)</strong></td>
+<td style="text-align: left;">모델이 값 · 조건 · 숫자를 생성하는 경로가 잔존한다</td>
+<td style="text-align: left;">경로마다 값 사전 · 게이트 · 검증을 배치</td>
+</tr>
+</tbody>
+</table>
+<p><strong>벡터 검색을 배제한 사유는 환각 방지이다.</strong> 유사도 검색은 비존재 대상에 대해서도 결과를 반환한다. 존재하지 않는 상품명으로 질의하면 가장 근접한 상품이 반환되고, 존재하지 않는 등급으로 질의하면 인접 등급이 반환된다. 검색 결과의 존재와 상품의 존재는 별개 명제이나 유사도 검색은 이를 구분하지 못한다. 따라서 <strong>존재 판정은 정확 일치와 열거값 소속으로만 수행하며</strong>, 정확 일치가 0 이면 비존재로 판정하고 유사 후보는 답이 아니라 역질문 재료로만 사용한다. 비정형 문서 역시 검색하지 않고 구조화하거나 부재로 선언한다. 상품 상세 페이지는 설정일 · 환매 규칙 등 준정적 사실만 컬럼으로 추출하여 조회하고, 운용 전략 서술은 부재로 선언하여 없음을 응답한다. 서술 텍스트를 유사도로 검색하면 다른 상품의 서술이 해당 상품의 것으로 응답된다.</p>
+<p><strong>하지 않은 것과 사유.</strong> 0행 자동 재시도와 부분 일치 완화는 채택하지 않았다. 없는 것이 정답인 질의에서 조건을 완화하여 재생성한 답은 환각이다. 대신 조건별 개별 집계로 어느 조건이 결과를 비웠는지 진단하여 거절 응답의 근거로 사용한다. 파생 컬럼 생성도 하지 않는다. 값을 생성하면 "왜 없는가"를 답할 근거가 소실된다. 의도 분석 · SQL 생성 · 답변 생성 3구간은 모두 동일 모델을 사용하며 타사 모델은 사용하지 않는다.</p>
+<hr />
+<h1>03. 시스템 구성도</h1>
+<p>본 장은 §1.1 의 처리 구조를 구성하는 부품을 각각 설명한다. 부품은 넷이며, 그중 언어모델이 담당하는 것은 첫째와 넷째이다.</p>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker>
+  </defs>
+  <rect width="900" height="440" fill="#fff"/>
+
+  <!-- 오프라인 -->
+  <text x="20" y="28" font-weight="bold" font-size="14">오프라인 — 적재 · 판정 · 색인</text>
+  <rect x="20" y="45" width="140" height="60" rx="6" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
+  <text x="90" y="68" text-anchor="middle" font-weight="bold">마스터</text>
+  <text x="90" y="86" text-anchor="middle" fill="#333" font-size="11">21,882행 × 58컬럼</text>
+  <path d="M160,75 L195,75" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="198" y="45" width="180" height="60" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <text x="288" y="63" text-anchor="middle" font-weight="bold">프로파일러 전수 스캔</text>
+  <text x="288" y="80" text-anchor="middle" fill="#333" font-size="11">+ 사람이 컬럼마다 판정</text>
+  <text x="288" y="96" text-anchor="middle" fill="#666" font-size="11">재현 SQL · 결측 7유형</text>
+  <path d="M378,75 L413,75" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="416" y="35" width="170" height="80" rx="6" fill="#eef7ec" stroke="#2f855a" stroke-width="2"/>
+  <text x="501" y="55" text-anchor="middle" font-weight="bold">선언 (사람이 쓰는 자리)</text>
+  <text x="501" y="72" text-anchor="middle" fill="#333" font-size="11">enums/domestic_bonds.yaml</text>
+  <text x="501" y="87" text-anchor="middle" fill="#333" font-size="11">shared/*.yaml</text>
+  <text x="501" y="102" text-anchor="middle" fill="#333" font-size="11">코드북 CSV 1장</text>
+  <path d="M586,75 L621,75" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="624" y="45" width="110" height="60" rx="6" fill="#fdf1e7" stroke="#c05621" stroke-width="2"/>
+  <text x="679" y="65" text-anchor="middle" font-weight="bold">build</text>
+  <text x="679" y="82" text-anchor="middle" fill="#7b3a12" font-size="11">검증 V1~V7</text>
+  <text x="679" y="97" text-anchor="middle" fill="#7b3a12" font-size="11">실패 시 산출 거부</text>
+  <path d="M734,75 L769,75" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="772" y="35" width="110" height="80" rx="6" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.5"/>
+  <text x="827" y="53" text-anchor="middle" font-weight="bold">산출물</text>
+  <text x="827" y="70" text-anchor="middle" fill="#333" font-size="11">bond_kr.ttl 50줄</text>
+  <text x="827" y="85" text-anchor="middle" fill="#333" font-size="11">KG 4테이블</text>
+  <text x="827" y="100" text-anchor="middle" fill="#333" font-size="11">값 사전 vocab</text>
+  <text x="827" y="130" text-anchor="middle" fill="#666" font-size="11">손대지 않는다</text>
+
+  <line x1="20" y1="160" x2="880" y2="160" stroke="#ddd"/>
+
+  <!-- 온라인 -->
+  <text x="20" y="190" font-weight="bold" font-size="14">온라인 — 검색 · 생성</text>
+  <text x="20" y="208" fill="#666" font-size="11">LLM 호출은 Plan 한 번뿐이다. 앞뒤는 전부 선언을 읽는 결정층이다.</text>
+
+  <g>
+    <rect x="20" y="230" width="90" height="70" rx="6" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.5"/>
+    <text x="65" y="252" text-anchor="middle" font-weight="bold">Route</text>
+    <text x="65" y="270" text-anchor="middle" fill="#333" font-size="11">테이블 선택</text>
+    <text x="65" y="290" text-anchor="middle" fill="#2b6cb0" font-size="11">LLM 0</text>
+  </g>
+  <path d="M110,265 L124,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="126" y="230" width="90" height="70" rx="6" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.5"/>
+    <text x="171" y="252" text-anchor="middle" font-weight="bold">Ground</text>
+    <text x="171" y="270" text-anchor="middle" fill="#333" font-size="11">낱말→개체→값</text>
+    <text x="171" y="290" text-anchor="middle" fill="#2b6cb0" font-size="11">LLM 0</text>
+  </g>
+  <path d="M216,265 L230,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="232" y="230" width="90" height="70" rx="6" fill="#fdf1e7" stroke="#c05621" stroke-width="1.5"/>
+    <text x="277" y="252" text-anchor="middle" font-weight="bold">Gate</text>
+    <text x="277" y="270" text-anchor="middle" fill="#333" font-size="11">부재·범위·표기</text>
+    <text x="277" y="290" text-anchor="middle" fill="#c05621" font-size="10">LLM 0 · 기각 가능</text>
+  </g>
+  <path d="M322,265 L336,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="338" y="230" width="100" height="70" rx="6" fill="#eef7ec" stroke="#2f855a" stroke-width="2"/>
+    <text x="388" y="252" text-anchor="middle" font-weight="bold">Plan</text>
+    <text x="388" y="270" text-anchor="middle" fill="#333" font-size="11">근거 25,750자</text>
+    <text x="388" y="290" text-anchor="middle" fill="#2f855a" font-weight="bold" font-size="11">LLM 1 (SQL만)</text>
+  </g>
+  <path d="M438,265 L452,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="454" y="230" width="90" height="70" rx="6" fill="#fdf1e7" stroke="#c05621" stroke-width="1.5"/>
+    <text x="499" y="252" text-anchor="middle" font-weight="bold">Guard</text>
+    <text x="499" y="270" text-anchor="middle" fill="#333" font-size="10">가드 36 · SQL 교정</text>
+    <text x="499" y="290" text-anchor="middle" fill="#c05621" font-size="11">LLM 0</text>
+  </g>
+  <path d="M544,265 L558,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="560" y="230" width="90" height="70" rx="6" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.5"/>
+    <text x="605" y="252" text-anchor="middle" font-weight="bold">Verify</text>
+    <text x="605" y="270" text-anchor="middle" fill="#333" font-size="11">값 사전 대조</text>
+    <text x="605" y="290" text-anchor="middle" fill="#2b6cb0" font-size="11">LLM 0</text>
+  </g>
+  <path d="M650,265 L664,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="666" y="230" width="90" height="70" rx="6" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
+    <text x="711" y="252" text-anchor="middle" font-weight="bold">Execute</text>
+    <text x="711" y="270" text-anchor="middle" fill="#333" font-size="11">SQLite 읽기</text>
+    <text x="711" y="290" text-anchor="middle" fill="#666" font-size="11">상한 30행</text>
+  </g>
+  <path d="M756,265 L770,265" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+  <g>
+    <rect x="772" y="230" width="108" height="70" rx="6" fill="#eef7ec" stroke="#2f855a" stroke-width="1.5"/>
+    <text x="826" y="252" text-anchor="middle" font-weight="bold">Answer</text>
+    <text x="826" y="270" text-anchor="middle" fill="#333" font-size="11">기계 조립</text>
+    <text x="826" y="290" text-anchor="middle" fill="#2f855a" font-size="11">LLM 0</text>
+  </g>
+
+  <!-- 어느 층을 읽나 -->
+  <text x="20" y="335" fill="#666" font-size="11">읽는 층 —</text>
+  <text x="95" y="335" fill="#1a4a7a" font-size="11">■ 1층 값 사전 (Route·Ground·Verify)</text>
+  <text x="330" y="335" fill="#1f5c3a" font-size="11">■ 2층 규칙 문서 (Plan·Answer)</text>
+  <text x="530" y="335" fill="#7b3a12" font-size="11">■ 3층 게이트·가드 (Gate·Guard)</text>
+
+  <rect x="20" y="360" width="860" height="60" rx="6" fill="#fafafa" stroke="#ccc"/>
+  <text x="35" y="382" fill="#333" font-size="11">Gate 에서 끝나는 질의 — "투자지역이 미국인 채권" · "위험등급 7등급" · "신용등급 AAAA" · "금리가 요즘 어떻게 움직였어" → LLM 호출 0회로 기각·되묻기</text>
+  <text x="35" y="402" fill="#333" font-size="11">think_trace 는 각 단계가 실제로 한 일의 로그이고 LLM 생성물이 아니다 — "왜 그렇게 답했나"를 사후에 재생할 수 있다</text>
+</svg>
+<figcaption>그림 4 — 적재 · 색인 · 검색 · 생성 파이프라인</figcaption></figure>
+<pre><code>[오프라인 빌드]  마스터 4테이블 + 외부 4테이블 + 코드북
+                      ↓  적재
+                 단일 파일 데이터베이스
+                      ↓  컬럼층 선언 · 개체층 선언 → 빌드(검증 7종)
+                 온톨로지 ttl · 지식그래프 4테이블 · 값 목록 · 게이트 상수
+
+[온라인 처리]  질문
+                → ① 의도 파악 (HCX)
+                → ② 정보 탐색 (온톨로지 · 지식그래프)
+                → ③ 조건 기반 SQL 생성 · 검증 · 실행
+                → ④ 답변 생성 (HCX)
+                → 응답 + 처리 이력
+</code></pre>
+<h2>3.1 부품 ① — 의도 파악 (HCX)</h2>
+<p>질의가 어떤 상품군의 무엇을 묻는지 분석한다. 출력은 상품군 · 과제 유형 · 개체 후보 · 조건이며, <strong>라우팅 보조로만 사용되고 SQL 조건과 답변 문장에 직접 반영되지 않는다.</strong> 출력값 중 목록 밖 항목은 미상으로 처리하고 질의에 문자 그대로 존재하지 않는 개체는 폐기하는 검증을 거친다. 이 제한의 이유는 §1.4 의 역할 구분이다. 의도 분석은 탐색 방향을 좁히는 데 기여하되, 무엇을 지어내더라도 답변에 도달하는 경로가 없어야 한다.</p>
+<h2>3.2 부품 ② — 정보 탐색 (온톨로지 · 지식그래프)</h2>
+<p>세 단계로 구성되며 언어모델을 호출하지 않는다.</p>
+<p><strong>상품군 판정.</strong> 어느 테이블을 조회할지 결정한다. 라우팅 어휘는 수기 목록이 아니라 지식그래프 별칭의 실제 값 · 범주 컬럼 고유값 · 약어명 · 선언된 동의어에서 자동 생성되며, 길이 보정 점수로 테이블을 선택한다. 한국어 수식 구조에서 마지막 상품 명사가 머리라는 규칙이 적용되어 "채권형 ETF"는 ETF 로 라우팅된다. 질의의 특정 값이 한 테이블의 특정 컬럼에만 존재한다는 사실을 값 사전이 알고 있으므로, 그 값이 등장하면 대상을 단일 테이블로 한정한다.</p>
+<p><strong>값 접지.</strong> 질의 어휘를 개체로 접지하고 그 개체가 대상 테이블에서 갖는 실제 값을 조회한다. 대상 테이블에 별칭이 없는 개체는 제외한다(타 도메인의 값이 조건으로 실려 부적절한 조인이 생성되는 것을 방지). 접지된 개체는 계층 후손과 계열 관계 1단까지 전개하여 컬럼당 최대 60개까지 프롬프트에 공급한다. 개체 식별자 자체는 공급하지 않는다. 공급하면 모델이 식별자를 조건 값으로 사용한다.</p>
+<p><strong>게이트.</strong> 답변할 수 없는 질의를 여기서 종결한다. 부재 속성(해당 컬럼이 없는 축) · 값 범위 밖 · 상수 컬럼(변별력 없는 축) · 판정 불가 컬럼(코드 의미 미제공 · 전건 상수 · 전건 결측) · 개체 미발견. 등급 판정은 목록이 아니라 표준표의 표기 형태에서 도출한 규칙으로 등급 아님 / 미지 / 데이터 없음 / 정상 네 갈래를 구분한다. 목록으로 차단하였다면 신규 등급이 추가될 때마다 목록을 수정해야 한다. <strong>이 단계에서 종결되는 질의는 언어모델을 호출하지 않는다.</strong></p>
+<h2>3.3 부품 ③ — 조건 기반 SQL 생성 · 검증 · 실행</h2>
+<p><strong>규칙 주입.</strong> 프롬프트는 개체 매핑(실제 값) · 상품 고유명 · 조인 계약 · 도메인 규칙 · 되묻기 · 답변불가 규칙 · 스키마 순으로 구성된다. 규칙은 두 층이다. 상시 주입 규칙(모수 · 센티넬 · 단위 · 기준일)과 질의 어휘가 있을 때만 주입하는 조건부 규칙이며, 규칙은 산문이 아니라 조건식 형식으로 기술한다.</p>
+<p><strong>생성 계약.</strong> 모델의 출력은 SQL · 되묻기 · 거절 사유 중 하나이며, 되묻기와 거절은 근거문서의 규칙에 해당할 때만 허용된다. SQL 이 반환되면 다음 순서로 처리한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">순서</th>
+<th style="text-align: left;">처리</th>
+<th style="text-align: left;">내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">가드 체인</td>
+<td style="text-align: left;">기본 모수 주입 · 질의 축 고정 조건 · 강제 규칙 적용 · 조인 정리</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">검증</td>
+<td style="text-align: left;">단일 조회문 여부 · 허용 테이블 · 존재하지 않는 컬럼 · <strong>조건 값의 실재 여부</strong> · 컬럼 없는 상수 조건. 위반을 일괄 수집하여 반환</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">재생성</td>
+<td style="text-align: left;">기각 시 사유를 첨부하여 1회만 재요청</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">실행</td>
+<td style="text-align: left;">읽기 전용 · 행 수 상한</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">0행 처리</td>
+<td style="text-align: left;"><strong>재생성하지 않는다.</strong> 조건별 개별 집계로 어느 조건이 결과를 비웠는지 진단하여 거절 근거로 사용</td>
+</tr>
+</tbody>
+</table>
+<p><strong>검증의 원리는 접지에 사용한 사전과 동일한 사전을 사용하는 것이다.</strong> 접지 단계가 프롬프트에 공급한 값과, 검증 단계가 생성 SQL 의 조건 리터럴을 대조하는 값이 동일한 표에서 나온다. 두 표가 다르면 접지가 공급한 값을 검증이 기각하거나(오거절) 검증이 모르는 값을 접지가 공급하는(누락) 틈이 생긴다. 하나의 사전이 두 지점에 연결되어 있으므로 "프롬프트에 있는 값만 SQL 에 등장할 수 있다"가 계약이 된다. 다만 별칭이 컬럼 값의 대부분을 포괄하는 컬럼만 검증 대상이다. 부분 사전으로 검사하면 정상 값을 기각하므로 자유 텍스트 컬럼은 제외한다.</p>
+<h2>3.4 부품 ④ — 답변 생성 (HCX)</h2>
+<p>조회된 행을 답변 규칙에 따라 문장화한다. 다만 <strong>목록 · 집계 · 랭킹 · 개요는 언어모델이 아니라 결정 계층이 조립한다.</strong> 모델에 위임할 경우 목록 전사에서 항목이 누락되거나 집계값이 잘못 해석되는 오류가 발생하며, 이 오류는 값이 전부 실재하므로 사후 검증으로 검출되지 않는다. 답변 규칙은 모수 · 기준일 · 단위의 병기를 지시하고, 답변 가드가 조회 결과에 없는 수치와 권유 문장을 제거한다.</p>
+<p>응답에는 처리 이력이 함께 반환된다. 이 이력은 각 단계가 실제로 수행한 내용의 로그이며 언어모델 생성물이 아니다. 따라서 어느 단계에서 무엇이 결정되었는지, 거절이 발생했다면 어떤 선언에 근거한 것인지 사후에 추적할 수 있다.</p>
+<h2>3.5 도메인별 입력 구성</h2>
+<p>동일 파이프라인 위에 세 도메인이 서로 다른 입력을 얹는다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">단계</th>
+<th style="text-align: left;">채권</th>
+<th style="text-align: left;">ETF (국내 · 해외)</th>
+<th style="text-align: left;">펀드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">적재 — 마스터</td>
+<td style="text-align: left;">21,882행 · 58컬럼</td>
+<td style="text-align: left;">1,780 · 98 / 6,037 · 49</td>
+<td style="text-align: left;">23,676행 · 75컬럼</td>
+</tr>
+<tr>
+<td style="text-align: left;">적재 — 외부</td>
+<td style="text-align: left;">없음 (단일 청구권 상품)</td>
+<td style="text-align: left;">구성종목 75,859 / 906,848</td>
+<td style="text-align: left;">구성종목 59,206 · 상세 페이지 10,565</td>
+</tr>
+<tr>
+<td style="text-align: left;">적재 — 코드북</td>
+<td style="text-align: left;">신용등급 서열표</td>
+<td style="text-align: left;">지수 · 지역 · 거래소 · ETN 발행사</td>
+<td style="text-align: left;">운용사 275 · 수탁사 50 · 속성코드 210</td>
+</tr>
+<tr>
+<td style="text-align: left;">색인 — 프롬프트 규칙</td>
+<td style="text-align: left;">조회 49 · 답변 21 · 되묻기 14</td>
+<td style="text-align: left;">국내 54 · 31 / 해외 27 · 25</td>
+<td style="text-align: left;">조회 34 · 답변 31 · 되묻기 7</td>
+</tr>
+<tr>
+<td style="text-align: left;">색인 — 제약</td>
+<td style="text-align: left;">부재 11 · 금지 컬럼 4 · 값 범위 0~6</td>
+<td style="text-align: left;">부재 9 · 판정 불가 2 · 값 범위 1~6</td>
+<td style="text-align: left;">부재 5 · 판정 불가 7</td>
+</tr>
+<tr>
+<td style="text-align: left;">색인 — 공유 개체</td>
+<td style="text-align: left;">운용사 · 신용등급 · 위험등급 · 통화</td>
+<td style="text-align: left;">+ 지수 · 지역 · 자산군 · 종목</td>
+<td style="text-align: left;">+ 펀드 · 펀드 속성 · 국가</td>
+</tr>
+<tr>
+<td style="text-align: left;">생성 — 답변 규약</td>
+<td style="text-align: left;">모수 · 기준일 병기, 미부여/미수록 구분</td>
+<td style="text-align: left;">유효 모수 병기, 보고 기준일 병기</td>
+<td style="text-align: left;">펀드 수와 클래스 수 병기, 기본 모수 명시</td>
+</tr>
+</tbody>
+</table>
+<h2>3.6 운영 구성</h2>
+<p>저장소는 단일 파일 데이터베이스이다. 마스터 · 외부 수집 · 지식그래프 · 값 목록이 한 파일에 있어 조인 비용이 없고 배포가 파일 복사로 종료된다. 별도 그래프 엔진을 두지 않은 이유는 재현성이며, 저장소를 그대로 받아 실행할 수 있어야 한다. 운영 환경은 컨테이너 기반이며 HTTPS 종단과 재부팅 자동 복구를 갖춘다. 선언 수정은 5초, 개체 · 코드북 수정은 빌드 후 1분에 반영되며, 배포 이전 단계에서 회귀 테스트가 전량 실행되고 하나라도 실패하면 배포되지 않는다.</p>
+<hr />
+<h1>04. 주요 기능 흐름도</h1>
+<p>본 장은 실제 질의가 입력되었을 때 §3 의 부품이 어떤 순서로 동작하는지를 예시로 제시한다. 네 유형을 다룬다 — 조건 조합 질의, 관계 전개 질의, 부분 응답 질의, 답변불가 질의.</p>
+<h2>4.1 조건 조합 질의 — "현재 판매 가능한 원화채권 중 AA- 이상 종목 알려줘"</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">단계</th>
+<th style="text-align: left;">처리 내용</th>
+<th style="text-align: center;">모델</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">① 의도 파악</td>
+<td style="text-align: left;">상품군 채권 · 조건 조합 조회로 분석</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 상품군 판정</td>
+<td style="text-align: left;">머리 명사 '채권' → 채권 테이블 단일 라우팅</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 값 접지</td>
+<td style="text-align: left;">'AA-' → 신용등급 개체 → 데이터 표기 조건 · '원화' → 통화 개체 → 통화 조건</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 게이트</td>
+<td style="text-align: left;">등급 표기가 표준표 형태에 부합 → 통과</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 규칙 주입</td>
+<td style="text-align: left;">개체 매핑 + 구매가능 모수 · 등급 서열 · 종목 단위 집계 규칙 + 스키마</td>
+<td style="text-align: center;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ SQL 생성</td>
+<td style="text-align: left;">조건 세 개를 조립</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 가드</td>
+<td style="text-align: left;">단일 등급 등호 조건을 서열 집합 조건으로 교체</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 검증 · 실행</td>
+<td style="text-align: left;">조건 리터럴이 전부 값 사전에 실재함을 확인 후 실행</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">④ 답변</td>
+<td style="text-align: left;">목록 + 전체 집계 + 기준일을 결정 계층이 조립</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+<p>응답 첫 문장에는 세 개의 선언이 반영된다. 등급 조건은 외부 서열표에서, 통화 · 만기 조건은 구매가능 모수 규칙에서, 전체 집계는 표시 상한과 무관한 별도 집계에서 산출된다. 등급 결측 4,020행은 모수 밖이며 "AA- 미만"이 아니라는 사실도 함께 고지된다.</p>
+<p><strong>이 흐름에서 언어모델이 하지 않은 것</strong>: 등급 문자열의 실제 표기 결정, 서열 집합의 구성, 판매 가능 여부의 정의, 집계 단위의 결정, 전체 건수의 산출.</p>
+<h2>4.2 관계 전개 질의 — "○○ 그룹 자회사가 편입된 ETF 중 순자산 큰 것"</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">단계</th>
+<th style="text-align: left;">처리 내용</th>
+<th style="text-align: center;">모델</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">① 의도 파악</td>
+<td style="text-align: left;">상품군 ETF · 구성종목 기반 조회로 분석</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 상품군 판정</td>
+<td style="text-align: left;">ETF 테이블 + 구성종목 확장 테이블</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 값 접지</td>
+<td style="text-align: left;">그룹명 → 기업 개체 → 계열 관계 1단 전개 → 각 계열사의 종목 별칭</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 게이트</td>
+<td style="text-align: left;">통과</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 고정 질의식</td>
+<td style="text-align: left;">접지가 종목을 확정하였으므로 조인 · 종목 조건 · 모수를 코드가 구성</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 검증 · 실행</td>
+<td style="text-align: left;">실행</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">④ 답변</td>
+<td style="text-align: left;">상품별 합산 비중 · 순자산 · 배수를 결정 계층이 조립</td>
+<td style="text-align: center;">0~1</td>
+</tr>
+</tbody>
+</table>
+<p>사용자가 3단계(그룹 → 자회사 → 종목 → ETF)로 인식하는 질의가 값 접지에 의해 조인 1회로 처리된다. 계열 관계와 종목 표기 통합이 빌드 시점에 완료되어 있기 때문이며, 런타임에 그래프를 순회하지 않는다.</p>
+<p><strong>대비.</strong> 동일 질의를 컬럼 조건검색으로 처리하면 결과가 0건이다. 마스터 4테이블에 구성종목 컬럼이 없고, 자산군 컬럼에는 해당 테마 값이 존재하지 않기 때문이다. 축이 없는 것이지 상품이 없는 것이 아니다.</p>
+<h2>4.3 부분 응답 질의 — "○○펀드의 구조와 투자전략 동향 알려줘"</h2>
+<p>하나의 질의에 답변 가능한 축과 불가능한 축이 함께 있는 경우이다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">단계</th>
+<th style="text-align: left;">처리 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">② 값 접지</td>
+<td style="text-align: left;">상품 고유명이 개체에 없으면 잔여 고유명을 상품명 조회 조건으로 강제</td>
+</tr>
+<tr>
+<td style="text-align: left;">② 게이트</td>
+<td style="text-align: left;">부재 선언(운용 전략 서술)의 어휘에 예외 조건이 있어, 답변 가능한 축(구조)과 함께 등장하면 전체를 기각하지 않고 통과</td>
+</tr>
+<tr>
+<td style="text-align: left;">③ 고정 질의식</td>
+<td style="text-align: left;">지목된 명칭이 마스터에 실재하고 질의가 개요이므로 모델 계획 없이 요약 조회. 기본 모수 규칙이 조회식에 적용</td>
+</tr>
+<tr>
+<td style="text-align: left;">④ 답변</td>
+<td style="text-align: left;">수록 항목(대표 클래스명 · 클래스 수 · 운용사 · 유형 · 약관 분류 · 위험등급 · 순자산)을 조립하고, <strong>운용 전략 서술은 마스터에도 상세 페이지 수집분에도 수록되어 있지 않아 답할 수 없음</strong>을 고지</td>
+</tr>
+</tbody>
+</table>
+<p>부재 선언의 어휘를 단순 차단으로 두었다면 이 질의는 통째로 거절되었을 것이다. 답변 불가한 한 축이 답변 가능한 축까지 차단하는 것을 방지하기 위해, 부재 선언의 어휘는 예외 조건을 포함한다. <strong>어느 경우에도 없는 축의 내용을 생성하지 않는다.</strong> 값 접지는 지식그래프가, 행 선택은 조회식이, 부재의 고지는 선언이 담당한다.</p>
+<h2>4.4 답변불가 질의</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">질의 유형</th>
+<th style="text-align: left;">종결 지점</th>
+<th style="text-align: left;">판정 근거</th>
+<th style="text-align: center;">모델</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">존재하지 않는 등급</td>
+<td style="text-align: left;">게이트</td>
+<td style="text-align: left;">표기 형태가 표준표 밖 → 미지</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">존재하지 않는 개체</td>
+<td style="text-align: left;">값 접지</td>
+<td style="text-align: left;">매칭 개체 0, 유사어 매칭 금지</td>
+<td style="text-align: center;">0~1</td>
+</tr>
+<tr>
+<td style="text-align: left;">존재하지 않는 상품명(유사 후보 존재)</td>
+<td style="text-align: left;">값 접지 + 존재 검증</td>
+<td style="text-align: left;">정확 일치 0 → 유사 후보를 제시하며 역질문</td>
+<td style="text-align: center;">0~1</td>
+</tr>
+<tr>
+<td style="text-align: left;">존재하지 않는 축</td>
+<td style="text-align: left;">게이트</td>
+<td style="text-align: left;">부재 선언(해외 위험등급 · 채권 투자지역 등)</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">판정 불가 컬럼</td>
+<td style="text-align: left;">게이트</td>
+<td style="text-align: left;">코드 의미 미제공 · 전건 상수 · 전건 결측</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+<p>값 사전이 없으면 존재하지 않는 등급에 대한 부분 일치 검색은 8,722행을 반환한다. 검색 결과의 존재를 상품의 존재로 해석하지 않는 것이 이 경로의 전부이며, 그 판정을 언어모델이 아니라 선언이 수행한다.</p>
+<hr />
+<h1>05. 기대효과 및 확장성</h1>
+<h1>[1부] 기대효과</h1>
+<h2>5.1 언어모델의 네 오류에 대한 대응과 현업 적용</h2>
+<p>§1.3 이 정의한 네 오류 유형 각각에 대해, 본 시스템이 무엇으로 대응하며 그것이 증권사 업무에서 어떤 의미를 갖는지 기술한다. 각 항의 "기존 방식"은 컬럼 조건검색 · 상품 페이지 열람 · 범용 언어모델 응답을 지칭한다.</p>
+<h3>5.1.1 값 오류 — 표기와 데이터가 다르다</h3>
+<p><strong>기존 방식.</strong> 조건검색은 사용자가 데이터의 표기를 알고 있어야 동작한다. 신용등급을 <code>AA</code> 로 조회하면 데이터 표기가 <code>AA0</code> 이므로 결과가 0건이고, 운용사를 정식 명칭으로 조회하면 해당 컬럼에 펀드명 전체가 기재된 표기 99종이 있어 누락된다. 범용 언어모델은 반대로 데이터에 존재하지 않는 표기를 생성한다.</p>
+<p><strong>본 시스템의 대응.</strong> 표기 변형을 개체 하나의 별칭으로 통합하고, 질의 시점에 해당 테이블의 실제 값 목록을 조건으로 공급한다. 별칭은 컬럼 고유값 전수에서 생성되므로 "사전에 없음"이 "데이터에 없음"과 동치이다. 생성된 조회식의 조건 값은 동일 사전으로 검증되어 목록 밖 표기는 실행되지 않는다.</p>
+<p><strong>현업 적용.</strong> 상담 창구와 고객이 사용하는 표현은 데이터 표기와 일치하지 않는다. 브랜드 약칭, 구상호, 종목의 통칭이 모두 그렇다. 표기 통합이 접지 단계에 있으므로 <strong>사용자가 데이터 표기를 학습하지 않아도 조회가 성립한다.</strong> 운용사 합병이나 상호 변경도 구상호 · 후계 속성으로 흡수되어, 구상호로 질의해도 현재 운용사로 응답하고 그 사실을 함께 고지한다.</p>
+<h3>5.1.2 축 오류 — 무엇을 세고 무엇으로 정렬하는가</h3>
+<p><strong>기존 방식.</strong> 조건검색은 행을 그대로 센다. 공모펀드의 행 단위는 판매 클래스이므로 운용사별 펀드 수를 조회하면 실제 펀드 수가 아니라 클래스 수가 반환된다. 정렬 역시 사용자가 선택한 컬럼으로만 수행되며, 표면금리를 물었는데 수익률로 정렬해도 값이 전부 실재하므로 오류가 드러나지 않는다.</p>
+<p><strong>본 시스템의 대응.</strong> 집계 단위 · 정렬 축 · 모수를 프롬프트 규칙으로 선언하고, 규칙이 반영되지 않은 조회식은 가드가 교체한다. 펀드 개수는 펀드 키 기준 중복 제거로 산출하고 클래스 수를 함께 표기한다. 채권 개수는 종목 단위로 산출한다(행 기준 집계는 판매 축에서 최대 +94.5% 과대). 정렬은 질의가 지정한 축으로 고정하고 동률은 2차 키로 확정하여 동일 질의의 순위가 재현된다.</p>
+<p><strong>현업 적용.</strong> 현업 보고서의 집계 기준과 챗봇의 집계 기준이 일치해야 한다. 운용사별 펀드 수를 "129펀드(클래스 625개)"로 병기하면 담당자가 두 수치를 각각 확인할 수 있고, 보고서와 대조할 때 불일치가 발생하지 않는다. <strong>집계 단위를 시스템이 고정하므로 사용자가 데이터 구조를 알 필요가 없다.</strong></p>
+<h3>5.1.3 부재 오류 — 없는 것을 없다고 답한다</h3>
+<p><strong>기존 방식.</strong> 조건검색은 0건을 반환하되 그것이 상품이 없어서인지 축이 없어서인지 구분하지 못한다. 범용 언어모델은 존재하지 않는 등급, 존재하지 않는 위험등급, 존재하지 않는 이력을 생성한다. 부분 일치 검색은 반드시 결과를 반환하므로 존재하지 않는 등급으로 조회해도 8,722행이 반환된다.</p>
+<p><strong>본 시스템의 대응.</strong> 세 종류를 구분하여 선언한다. <strong>컬럼 자체가 없는 축</strong>(채권 투자지역 · 해외ETF 위험등급 · 펀드 운용 전략 서술 등 25건)은 부재로 선언하고, <strong>값 범위 밖</strong>은 테이블별 값 범위로 판정하며, <strong>컬럼은 있으나 판정할 수 없는 경우</strong>(코드 의미 미제공 · 전건 상수 · 전건 결측 9건)는 판정 불가로 즉답한다. 세 경우 모두 <strong>언어모델을 호출하지 않고</strong> 종결되며, 응답은 "정보 없음"이 아니라 사유와 조회 가능한 대체 축을 함께 제시한다.</p>
+<p><strong>현업 적용.</strong> 이것이 판매 현장에서 가장 중요한 동작이다. 위험등급이 수록되지 않은 상품에 대해 등급을 유추하면 적합성 판단이 왜곡된다. 신용등급 결측을 국공채의 미부여와 회사채의 미수록으로 구분하여 응답하는 것도 같은 이유이다. 양자를 뭉쳐 "등급 없음"으로 응답하면 국공채를 저신용으로 오해하게 만든다. <strong>없는 정보를 생성하는 시스템은 창구에서 사용할 수 없으며</strong>, 부재를 선언으로 관리하면 그 판단이 코드가 아니라 문서에 남는다.</p>
+<h3>5.1.4 모수 오류 — 대상 범위를 확정한다</h3>
+<p><strong>기존 방식.</strong> 미입력을 표현하는 0 이 최저값으로 정렬되어 상위를 점유하고, 상품군이 다른 행(상장지수증권 · 사모)이 결과에 혼입되며, 판매 종료 상품이 랭킹에 포함된다. 사용자는 반환된 수가 무엇의 개수인지 스스로 판단해야 한다.</p>
+<p><strong>본 시스템의 대응.</strong> 기본 모수를 선언하고 조회식에 강제한다. 공모펀드는 판매중 · 공모, ETF 는 상장지수펀드 한정, 채권은 만기 미경과 · 원화이다. 미입력을 표현하는 값은 결측으로 판정하여 정렬 · 필터에서 제외하되 유효 모수를 응답에 병기한다("총보수가 수록된 67개 중"). 외부 수집분은 수록률과 보고 기준일을 함께 표기한다.</p>
+<p><strong>현업 적용.</strong> 응답에 모수가 함께 표기되므로 <strong>수치를 그대로 인용해도 근거가 유지된다.</strong> 담당자가 "이 수가 어떤 범위인지"를 되묻지 않아도 되고, 자료로 전달할 때 기준이 함께 전달된다. 규제 문구 역시 같은 층에 있다. 원금 손실 주의 문구 · 사모 및 최고위험등급 제외 고지 · 모수 고지가 답변 규칙 선언에 기재되어 있어, <strong>준법 담당자가 코드 배포 없이 문구를 직접 수정할 수 있다.</strong></p>
+<h3>5.1.5 종합 — 기존 방식과의 대비</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">질의 유형</th>
+<th style="text-align: left;">기존 방식의 결과</th>
+<th style="text-align: left;">본 시스템</th>
+<th style="text-align: left;">근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">표기가 다른 검색</td>
+<td style="text-align: left;">데이터 표기와 불일치 시 0건</td>
+<td style="text-align: left;">별칭 통합으로 정상 조회</td>
+<td style="text-align: left;">별칭 66,603</td>
+</tr>
+<tr>
+<td style="text-align: left;">범위 · 서열 질의</td>
+<td style="text-align: left;">서열이 데이터에 없어 단일 등급 조회 시 모수의 8%</td>
+<td style="text-align: left;">서열 집합으로 자동 전개</td>
+<td style="text-align: left;">596 중 49행 → 596행</td>
+</tr>
+<tr>
+<td style="text-align: left;">통칭 검색</td>
+<td style="text-align: left;">대분류로 집계하여 2,840종목</td>
+<td style="text-align: left;">통칭별 고정 조건식으로 295종목</td>
+<td style="text-align: left;">실측</td>
+</tr>
+<tr>
+<td style="text-align: left;">구성종목 기반 탐색</td>
+<td style="text-align: left;">해당 컬럼이 없어 0건</td>
+<td style="text-align: left;">외부 수집 + 접지로 조회 · 편입 비중까지 제시</td>
+<td style="text-align: left;">구성종목 982,707행</td>
+</tr>
+<tr>
+<td style="text-align: left;">집계 단위</td>
+<td style="text-align: left;">판매 클래스 행 수를 펀드 수로 반환</td>
+<td style="text-align: left;">펀드 단위 집계 + 클래스 수 병기</td>
+<td style="text-align: left;">23,676 클래스 / 3,040 펀드</td>
+</tr>
+<tr>
+<td style="text-align: left;">미입력 값 정렬</td>
+<td style="text-align: left;">0(미입력)이 최저값으로 상위 점유</td>
+<td style="text-align: left;">유효 건으로 한정하고 모수 병기</td>
+<td style="text-align: left;">유효 67 / 상장 1,235</td>
+</tr>
+<tr>
+<td style="text-align: left;">다축 태그 질의</td>
+<td style="text-align: left;">다중값 컬럼의 부분 일치로 오탐</td>
+<td style="text-align: left;">토큰 단위 정확 일치식 조합</td>
+<td style="text-align: left;">속성 개체 191</td>
+</tr>
+<tr>
+<td style="text-align: left;">존재하지 않는 대상</td>
+<td style="text-align: left;">부분 일치로 8,722행 반환 또는 생성</td>
+<td style="text-align: left;">모델 호출 없이 즉답</td>
+<td style="text-align: left;">부재 25 · 판정 불가 9</td>
+</tr>
+<tr>
+<td style="text-align: left;">판정 불가 질의</td>
+<td style="text-align: left;">컬럼값을 그대로 집계하여 수치 반환</td>
+<td style="text-align: left;">산출 불가 고지 + 대체 축 안내</td>
+<td style="text-align: left;">설립국 미기재 95.4%</td>
+</tr>
+<tr>
+<td style="text-align: left;">동일 질의 반복</td>
+<td style="text-align: left;">응답이 회차마다 상이</td>
+<td style="text-align: left;">고정 질의식 경로는 동일 응답</td>
+<td style="text-align: left;">개요 · 편입 · 답변불가 경로</td>
+</tr>
+<tr>
+<td style="text-align: left;">근거 추적</td>
+<td style="text-align: left;">응답 근거를 사후 제시 불가</td>
+<td style="text-align: left;">단계별 처리 이력이 실제 로그이며 거절 사유가 선언에 기재</td>
+<td style="text-align: left;">—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>세 문장 요약.</strong> ① 찾을 수 없던 것을 찾는다 — 구성종목 · 표기 변형 · 통칭 · 다축 태그는 컬럼 조건검색으로 도달할 수 없는 축이다. ② 찾히던 것을 올바른 단위로 센다 — 집계 단위 · 모수 · 정렬 축을 시스템이 고정한다. ③ 없는 것에 대해 없다고 답한다 — 부분 일치가 결과를 반환하던 자리에서 모델 호출 없이 판정한다.</p>
+<hr />
+<h1>[2부] 확장성</h1>
+<h2>5.2 확장의 세 종류</h2>
+<p>증권사가 실제로 겪는 변화는 세 가지이며, 본 시스템은 셋 모두를 선언 수정으로 흡수하였다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">축</th>
+<th style="text-align: left;">변화 내용</th>
+<th style="text-align: left;">본 과제에서의 실증</th>
+<th style="text-align: left;">필요 작업</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>① 상품군 확장</strong></td>
+<td style="text-align: left;">새 자산군이 추가된다</td>
+<td style="text-align: left;">ETF 도메인에서 설계한 구조에 <strong>국내채권과 공모펀드가 코드 수정 없이 추가되었다.</strong> 본 제안서의 3도메인 구성 자체가 실증이다</td>
+<td style="text-align: left;">컬럼층 선언 1개 + 코드북. 공유 개체 11종 · 파이프라인 · 게이트 · 검증기는 재사용</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>② 데이터 판 갱신</strong></td>
+<td style="text-align: left;">같은 상품군의 원천이 교체된다</td>
+<td style="text-align: left;">2차 데이터 전환(채권 기준 40→58컬럼 · 행 수 절반 · 컬럼명 전면 변경)을 선언 재작성으로 흡수. 결측 유형 1종의 소멸까지 확인</td>
+<td style="text-align: left;">동일 조건식 재실행 → 값 사전 갱신</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>③ 판정 축 확장</strong></td>
+<td style="text-align: left;">같은 데이터에 새 질의 유형이 온다</td>
+<td style="text-align: left;">온톨로지 확장(라벨 속성 · 국가 · 속성 개체 · 부재 선언 전수 · 값 범위)이 <strong>4도메인 부작용 없이</strong> 반영</td>
+<td style="text-align: left;">선언 추가. 검증이 충돌을 차단</td>
+</tr>
+</tbody>
+</table>
+<p>①이 가장 직접적인 근거이다. 확장 가능성에 대한 주장이 아니라 이미 세 차례 수행된 사실이며, 본 제안서가 그 결과물이다.</p>
+<h2>5.3 확장을 가능하게 한 설계</h2>
+<p><strong>성질 기반 규칙.</strong> 구분의 기준을 표기가 아니라 데이터의 성질로 두었다. 공모와 사모는 종목명 접미사가 아니라 발행 방식 컬럼의 성질이고, 등급 서열은 코드북의 성질이며, 값 범위는 테이블의 성질이고, 부재는 도메인의 성질이다. 표기로 구분하면 규칙이 사례 목록이 되어 데이터가 바뀔 때마다 사람이 항목을 추가해야 하지만, 성질로 구분하면 새 값 · 새 표기 · 새 상품군이 그 규칙을 그대로 통과한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">사례</th>
+<th style="text-align: left;">표기 기반이었다면</th>
+<th style="text-align: left;">성질 기반의 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">발행사 통칭</td>
+<td style="text-align: left;">통칭 목록을 수기 관리</td>
+<td style="text-align: left;">접두 · 접미 제거 변환 규칙에서 86개 자동 생성. 발행사가 늘면 통칭도 자동 생성</td>
+</tr>
+<tr>
+<td style="text-align: left;">그룹 약칭</td>
+<td style="text-align: left;">로마자-한글 대응표를 그룹마다 추가</td>
+<td style="text-align: left;">알파벳 자모 대응표 하나로 모든 약칭 양방향 변환</td>
+</tr>
+<tr>
+<td style="text-align: left;">등급 체계 개편</td>
+<td style="text-align: left;">서열 상수를 코드에서 수정</td>
+<td style="text-align: left;">코드북 1장 교체 + 빌드 1회. 순위 · 밴드 · 계층 · 게이트 상수 · 확장 가드가 전부 재생성</td>
+</tr>
+<tr>
+<td style="text-align: left;">새 채권 종류</td>
+<td style="text-align: left;">조건식을 코드에 추가</td>
+<td style="text-align: left;">종류 선언에 고정 조건식 1줄</td>
+</tr>
+<tr>
+<td style="text-align: left;">공모/사모 판정</td>
+<td style="text-align: left;">종목명 규약이 바뀌면 판정이 무효화</td>
+<td style="text-align: left;">발행 방식 컬럼 기준이므로 명명 규약과 무관</td>
+</tr>
+</tbody>
+</table>
+<p><strong>공유 개체의 누적.</strong> 도메인이 늘어도 개체층은 다시 만들지 않고 별칭만 추가된다. 지수 개체 하나에 3도메인이 연결되어 있으며, 새 상품군이 동일 지수를 추종하면 그 개체를 그대로 사용한다. <strong>도메인이 늘수록 접지 자산은 누적되고 신규 작업량은 감소한다.</strong></p>
+<p><strong>선언의 단일 원천.</strong> 값 범위 선언 하나에서 제출용 스키마의 제약과 런타임 게이트 상수가 함께 생성된다. 확장 시 두 곳을 각각 수정하여 어긋나는 경로가 존재하지 않는다.</p>
+<h2>5.4 확장이 안전한 이유</h2>
+<p>확장에서 실제로 문제가 되는 것은 "추가할 수 있는가"가 아니라 "추가했을 때 기존 도메인이 훼손되지 않는가"이다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">장치</th>
+<th style="text-align: left;">역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">빌드 검증 7종</td>
+<td style="text-align: left;">새 도메인의 선언이 실물과 어긋나면 산출물이 생성되지 않는다. 죽은 별칭 · 값 충돌 · 미완 참조 · 기준일 위반 · 미지 컬럼을 배포 이전에 차단</td>
+</tr>
+<tr>
+<td style="text-align: left;">회귀 테스트</td>
+<td style="text-align: left;">규칙 · 코드 수정 시 전량 실행되며 배포 이전 단계에서 통과를 요구</td>
+</tr>
+<tr>
+<td style="text-align: left;">테이블별 선언</td>
+<td style="text-align: left;">동일 축의 정의역이 도메인마다 다를 수 있으므로 공용 상수를 두지 않는다. 위험등급을 공용 상수로 두었을 때 한 도메인에서 게이트가 발동하지 않은 사례가 이 원칙의 계기이다</td>
+</tr>
+<tr>
+<td style="text-align: left;">부재의 도메인 귀속</td>
+<td style="text-align: left;">부재는 도메인의 성질이므로 전역 규칙으로 두지 않는다. 한 도메인에 없는 축이 다른 도메인에는 실재한다</td>
+</tr>
+</tbody>
+</table>
+<h2>5.5 확장 비용과 잔존 범위</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">재사용 (추가 비용 없음)</th>
+<th style="text-align: left;">신규 작업</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">대상</td>
+<td style="text-align: left;">공유 개체 11종 · 빌드 파이프라인 · 처리 8단계 · 게이트 · 검증기 · 기계 조립기 · 되묻기 · 답변 규약</td>
+<td style="text-align: left;">해당 도메인의 컬럼 전수 판정 · 개체 대응 · 도메인 규칙 · 부재 선언</td>
+</tr>
+<tr>
+<td style="text-align: left;">비용</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;"><strong>컬럼 수에 비례</strong> (채권 58 · 국내ETF 98 · 해외ETF 49 · 펀드 75), 컬럼당 4단계(값 분포 집계 → 이상 분포 발견 → 실물 확인 → 판정 기술)</td>
+</tr>
+</tbody>
+</table>
+<p>확장 가능성보다 <strong>확장 비용을 사전에 산출할 수 있다는 점</strong>이 도입 판단에 유용하다.</p>
+<p><strong>잔존 범위를 함께 기재한다.</strong> 선언 수정만으로 확장되는 범위는 값 사전 · 계층 · 부재 선언 · 판정 불가 즉답 · 값 범위 · 기본 모수 · 강제 규칙 · 되묻기 어휘 · 답변 문구이다. 반면 문형별 고정 질의식(개요 조회 · 편입종목 기반 조회 · 랭킹 축 보강 · 존재 질의 조립)은 코드에 잔존하며, 문형이 동일한 도메인은 이를 상속하지만 상이하면 재작성이 필요하다. 이 잔존 범위를 선언으로 이관하는 것 — 집계 단위 · 정렬 축 · 포함 범위를 개체의 속성으로 선언하는 것 — 이 후속 과제이다.</p>
+<h2>5.6 한계</h2>
+<ul>
+<li>도메인 교차 질의는 값이 정확해도 축 판정에서 오류가 발생할 수 있다. 축을 선언으로 이관하는 후속 과제의 대상이다.</li>
+<li>채권 신용등급 결측 18.4% 와 펀드 위험등급 결측 63% 는 외부 원천이 없어 보완이 불가능하다.</li>
+<li>해외 구성종목 수록률은 22.7% 이며 보고 기준일이 8종으로 분산되어 있다. 원천의 성질이므로 모수와 기준일을 병기하는 것까지가 대응 범위이다.</li>
+<li>투자지역 두 컬럼이 모두 오류인 상품은 복구 방법이 없다. 값을 수정하지 않는 원칙의 비용이다.</li>
+<li>부재 선언에 기반한 거절은 폐쇄 세계 가정에 해당하나 제출 산출물은 개방 세계 가정을 전제하는 표준 형식이므로 양자 간 긴장이 존재한다.</li>
+<li>오타 자동 보정은 의도적으로 도입하지 않았다. 한 글자 차이를 자동 보정하면 다른 상품을 확정 응답할 위험이 이득보다 크다.</li>
+<li>가드는 새로운 결함의 원천이기도 하다. 가드가 자신의 판정 범위 밖을 "없음"으로 단정하여 정답을 훼손한 사례가 있었으며, 가드마다 정답 케이스 회귀 테스트와 불개입 조건을 부속하는 것으로 대응한다.</li>
+</ul>
+<hr />
+<h1>06. 부록</h1>
+<p>부록 A · B · C 는 수기 작성물이 아니라 빌드 산출물이다. 본문 쪽수에 포함하지 않으며, 전문은 저장소의 생성 문서와 온톨로지 파일에 있다.</p>
+<h2>A. 온톨로지 스키마 명세</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">파일</th>
+<th style="text-align: left;">내용</th>
+<th style="text-align: right;">줄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">공통</td>
+<td style="text-align: left;">상위 클래스 · 공유 개체 11종 · 관계 3종 · 계층 · 생성된 개체 전수</td>
+<td style="text-align: right;">58,967</td>
+</tr>
+<tr>
+<td style="text-align: left;">국내채권</td>
+<td style="text-align: left;">채권 클래스 · 값 범위 0~6 · 부재 선언 11</td>
+<td style="text-align: right;">36</td>
+</tr>
+<tr>
+<td style="text-align: left;">국내ETF</td>
+<td style="text-align: left;">국내ETF 클래스 · 상장지수펀드 ⟂ 상장지수증권 서로소 선언 · 값 범위 1~6 · 부재 선언 3</td>
+<td style="text-align: right;">34</td>
+</tr>
+<tr>
+<td style="text-align: left;">해외ETF</td>
+<td style="text-align: left;">해외ETF 클래스 · 부재 선언 6</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr>
+<td style="text-align: left;">공모펀드</td>
+<td style="text-align: left;">펀드 클래스 · 값 범위 1~6 · 부재 선언 5</td>
+<td style="text-align: right;">36</td>
+</tr>
+</tbody>
+</table>
+<p>도메인 파일이 짧은 이유는 개체를 공유하고 도메인 파일에는 해당 도메인 고유의 사항(부재 선언과 값 범위)만 기재하기 때문이다. 모든 파일은 빌드 생성물이며 수정 금지를 명시한다.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">도메인</th>
+<th style="text-align: left;">부재 선언 (컬럼 자체가 없는 축)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">국내채권 (11)</td>
+<td style="text-align: left;">자산군 · 기초지수 · 투자지역 · 등급 이력 · 금리 이력 · 업종 · 이자지급주기 · 거래량 · 최소투자금액 · 수수료 · 발행사 재무</td>
+</tr>
+<tr>
+<td style="text-align: left;">국내ETF (3)</td>
+<td style="text-align: left;">신용등급 · 구성종목 시계열 · 기준가 시계열</td>
+</tr>
+<tr>
+<td style="text-align: left;">해외ETF (6)</td>
+<td style="text-align: left;">위험등급 · 신용등급 · 기간수익률 · 추적오차 · 분배율 · 연금거래 가능 여부</td>
+</tr>
+<tr>
+<td style="text-align: left;">공모펀드 (5)</td>
+<td style="text-align: left;">운용 전략 서술 · 좌수 · 운용역 · 기준가 시계열 · 보유 이력</td>
+</tr>
+</tbody>
+</table>
+<p>각 선언은 어휘(패턴) · 사유 · 대체 안내 · 예외 조건을 포함하며, 게이트가 해당 어휘로 생성 이전에 기각한다.</p>
+<h2>B. 선언 발췌</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">갈래</th>
+<th style="text-align: left;">수록 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">프롬프트용 규칙</td>
+<td style="text-align: left;">도메인별 조회 규칙 전수(조건 · 근거 · 적용 범위 · 반례 4요소) · 답변 규칙 · 되묻기 규칙 전문</td>
+</tr>
+<tr>
+<td style="text-align: left;">조회용 지식그래프</td>
+<td style="text-align: left;">별칭 원천 분포(규칙 생성 65,940 · 코드북 268 · 수기 94 · 규칙 성분 279 · 웹 22) · 토큰 일치식 · 계층 3종 · 조인 계약 4쌍</td>
+</tr>
+<tr>
+<td style="text-align: left;">제약</td>
+<td style="text-align: left;">판정 불가 즉답 9건 전문 · 테이블별 값 범위 · SQL 강제 규칙 · 금지 컬럼</td>
+</tr>
+<tr>
+<td style="text-align: left;">빌드 검증</td>
+<td style="text-align: left;">검증 7종의 검출 대상과 실패 처리</td>
+</tr>
+</tbody>
+</table>
+<p>02장에서 분량상 제외한 도메인별 규칙 초과분도 이 부록에 수록한다.</p>
+<h2>C. 지식그래프 통계</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">항목</th>
+<th style="text-align: right;">값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">개체</td>
+<td style="text-align: right;">40,845</td>
+</tr>
+<tr>
+<td style="text-align: left;">별칭</td>
+<td style="text-align: right;">66,603 (규칙 생성 65,940)</td>
+</tr>
+<tr>
+<td style="text-align: left;">관계</td>
+<td style="text-align: right;">5,704 (지수→자산군 3,169 · 지수→지역 2,532 · 자회사 3)</td>
+</tr>
+<tr>
+<td style="text-align: left;">계층</td>
+<td style="text-align: right;">9,969</td>
+</tr>
+</tbody>
+</table>
+<p>개체 종류별 — 종목 27,969 · 펀드 6,867 · 지수 3,169 · 운용사 2,526 · 펀드 속성 191 · 지역 60 · 신용등급 22 · 국가 17 · 자산군 9 · 통화 8 · 위험등급 7. 별칭의 테이블별 분포 — 해외 구성종목 31,117 · 펀드 구성종목 11,971 · 국내 구성종목 10,154 · 펀드 8,111 · 해외ETF 2,296 · 채권 1,840 · 국내ETF 1,114.</p>
+<h2>D. API 명세</h2>
+<p><code>GET /answer</code> — 질의 문자열을 입력받아 응답 5필드를 반환한다. 답변 문장 · 실행 조회식(또는 없음) · 조회 행 · 처리 이력(단계별 로그, 언어모델 생성물 아님) · 메타데이터(라우팅 대상 · 모델 호출 수 · 소요 시간). 엔드포인트 주소 · 요청 예시 · 응답 스키마 · 오류 코드는 별도 API 명세 문서에 수록한다.</p>
+<h2>E. 평가 재현 절차</h2>
+<p><strong>E.1 평가셋 구조.</strong> 문항별로 식별자 · 질의 · 기대 동작(답변 / 되묻기 / 거절) · 정답 조회식 · 정답 행 · 필수 포함 문구 · 금지 문구 · 비고를 기록한다.</p>
+<p><strong>E.2 로컬 재현 (언어모델 호출 없음).</strong> 데이터 적재와 온톨로지 빌드를 실행한 후 테스트를 전량 실행한다. 정답 검증은 4단계이다 — 가드 통과 · 실행 성공 · 행 수 일치 · 상위 행 값 대조. 접지 스냅샷은 별도로 값 접지 결과만 대조한다.</p>
+<p><strong>E.3 서버 재현.</strong> 실행기로 배포본에 요청을 전송하여 처리 이력과 응답을 저장한다.</p>
+<p><strong>E.4 오답 처리 규약.</strong> 오답은 평가 문항으로 승격하고 비고에 원문 · 원인 · 수리 내용을 기록한다. 수리는 항목 단위로 반영하고 회귀 테스트를 부속한다. 배포 이전 단계에서 전체 테스트가 실행된다.</p>
+<p><strong>E.5 코드북 · 외부 출처.</strong> 등급 서열표(기준일 2026-08-20) · 거래소 공시 구성종목 · 해외 규제기관 보고서 · 상품 상세 페이지(관측일 2026-08-18) · 사업보고서(계열 관계) · 운용사 275 · 수탁사 50 · 속성코드 210 · 지수 99 · ETN 발행사 19. 전부 출처와 기준일을 보유하며 빌드 검증이 기준일 상한(2026-08-24)을 확인한다.</p>
+<p><strong>E.6 선행연구 인용표.</strong> 원문 정독 문헌의 채택 · 미채택 사항. 인용 등급은 기반과 착안으로 구분하며 <strong>절대치는 인용하지 않았다</strong>(한국어 · 동일 모델 환경에서 검증된 문헌이 없기 때문이다).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">문헌</th>
+<th style="text-align: left;">채택 사항</th>
+<th style="text-align: left;">미채택 사항</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Sequeda, Allemang &amp; Jacob (2023) arXiv:2311.07509</td>
+<td style="text-align: left;">온톨로지 기반 질의응답의 서술 형식</td>
+<td style="text-align: left;">정확도 절대치 · 질의 언어 전환</td>
+</tr>
+<tr>
+<td style="text-align: left;">Semantic Layers for Reliable LLM-Powered Data Analytics (arXiv 2604.25149)</td>
+<td style="text-align: left;">규칙 문서의 효과 방향 · 이득 범주 구분</td>
+<td style="text-align: left;">향상 폭 절대치 · 산업 사례 수치</td>
+</tr>
+<tr>
+<td style="text-align: left;">Automating PV evidence generation (JAMIA Open 2025)</td>
+<td style="text-align: left;">스키마 &lt; 축소 &lt; 규칙 문서의 순서 · 작동 기전</td>
+<td style="text-align: left;">정확도 절대치</td>
+</tr>
+<tr>
+<td style="text-align: left;">Retrieval and Augmentation of Domain Knowledge for Text-to-SQL (arXiv 2510.02394)</td>
+<td style="text-align: left;">전부 주입보다 선별 주입이 우수 · 구조화 형식</td>
+<td style="text-align: left;">임베딩 기반 선별</td>
+</tr>
+<tr>
+<td style="text-align: left;">EntSQL (arXiv 2606.03363)</td>
+<td style="text-align: left;">실패의 과반이 조건 값 오류 · 오답 분류 틀</td>
+<td style="text-align: left;">벤치마크 자체</td>
+</tr>
+<tr>
+<td style="text-align: left;">BYOKG-RAG (arXiv 2507.04127)</td>
+<td style="text-align: left;">관계형 지식그래프에서 질의 생성의 우위</td>
+<td style="text-align: left;">모델 지식 기반 초안</td>
+</tr>
+<tr>
+<td style="text-align: left;">KG Grounding Helps LLMs Only for Out-of-Training Knowledge (arXiv 2606.22419)</td>
+<td style="text-align: left;">원문 표기 제약 · 명칭에서 추론 가능한 속성의 위험</td>
+<td style="text-align: left;">그래프 질의어 · 재시도 루프</td>
+</tr>
+<tr>
+<td style="text-align: left;">LatentRefusal (arXiv 2601.10398)</td>
+<td style="text-align: left;">생성 이전 · 실행 없는 거절의 정식화 · 거절 유형</td>
+<td style="text-align: left;">내부 상태 탐침 기법</td>
+</tr>
+<tr>
+<td style="text-align: left;">SchemaGraphSQL (arXiv 2505.18363)</td>
+<td style="text-align: left;">소규모 스키마에서 관계 그래프의 효용 저하 → 외래키 관계를 그래프에 미포함</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">SDE-SQL (arXiv 2506.07245)</td>
+<td style="text-align: left;">"빈 결과 = 오류" 전제와의 충돌 → 0행 진단을 규칙으로 처리</td>
+<td style="text-align: left;">탐색 질의 · 부분 일치 완화</td>
+</tr>
+<tr>
+<td style="text-align: left;">Progressively Revealing Ontologies (arXiv 2410.09244)</td>
+<td style="text-align: left;">필요한 부분만 제시하는 원리</td>
+<td style="text-align: left;">2차 인용 수치</td>
+</tr>
+<tr>
+<td style="text-align: left;">FIBO Collective Investment Vehicles</td>
+<td style="text-align: left;">분류는 하위 클래스로 · 판매 단위 개체와의 대조</td>
+<td style="text-align: left;">—</td>
+</tr>
+</tbody>
+</table>
+<h2>F. 데이터 · 실측 기록</h2>
+<p>도메인별 컬럼 전수 프로파일링 기록, 외부 수집 출처와 수집 방법, 도메인별 질의 검증 기록은 저장소의 해당 문서에 보존되어 있다.</p></body></html>

@@ -77,7 +77,7 @@ def grade(q, answer):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", help="서버 베이스 URL (예: https://49.50.134.229.nip.io)")
+    ap.add_argument("--base", help="서버 베이스 URL (예: https://<server-ip>.nip.io)")
     ap.add_argument("--token", help="CHAT_TOKEN — 저장소에 두지 말 것")
     ap.add_argument("--qids", help="쉼표 구분 qid 목록 (기본: 회귀+공식 16문항)")
     ap.add_argument("--timeout", type=int, default=120)

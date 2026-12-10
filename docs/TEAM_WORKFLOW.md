@@ -8,7 +8,7 @@
 ## 0. 접속
 
 ```
-https://49.50.134.229.nip.io/chat?t=<CHAT_TOKEN>
+https://<server-ip>.nip.io/chat?t=<CHAT_TOKEN>
 ```
 
 설치할 것 없습니다. 브라우저만 있으면 됩니다. 답변 아래 **`think_trace`** 가 펼쳐져 있는데, **이게 이 실험의 핵심 도구**입니다 (§2).

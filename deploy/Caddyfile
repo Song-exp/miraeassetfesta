@@ -31,6 +31,6 @@
 #    종전엔 Caddy 자동 HTTPS 가 80 → 443 을 308 로 돌렸는데, 채점 배치가 리다이렉트를 따르지 않으면
 #    본문 없는 308 = 미응답이다. 이름·공인 IP 둘 다 80 에서 그대로 프록시한다.
 #    SITE_IP 는 .env 에 없으면 아래 기본값(현재 공인 IP)을 쓴다.
-http://{$SITE_ADDRESS}, http://{$SITE_IP:49.50.134.229} {
+http://{$SITE_ADDRESS}, http://{$SITE_IP:<server-ip>} {
 	import site
 }

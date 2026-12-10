@@ -15,7 +15,7 @@
 | 제안서 원고 | **템플릿·설계 완료, 본문 미작성**. 08 파일 8개(00~07) |
 | 제출물 1 소스코드 | 코드·Dockerfile·requirements·`ontology/*.ttl` 5분할 ✅ / **루트 `README.md` 없음** 🔴 |
 | 제출물 2 기술 제안서 | 🔴 미작성 (이 트랙) |
-| 제출물 3 API 서버 정보 | 서버 `https://49.50.134.229.nip.io/answer` 가동 ✅ / **API 명세서 파일 없음** 🔴 (`PROJECT.md` §7 이 원고) |
+| 제출물 3 API 서버 정보 | 서버 `https://<server-ip>.nip.io/answer` 가동 ✅ / **API 명세서 파일 없음** 🔴 (`PROJECT.md` §7 이 원고) |
 | 제출 채널 | 🔶 원격이 개인 레포(`Song-exp/miraeassetfesta`). **주최 Organization Private Repo 주소 확인 필요** |
 | 수치 출처 | 🔴 `docs/proposal/NUMBERS.md` KG 수치 stale (kg_node 39,659 → 실측 41,580 · Security 26,271 → 27,996 · FundAttribute/Country 행 누락). 원고 착수 전 `python scripts/gen_proposal_numbers.py` 재실행 |
 
@@ -65,7 +65,7 @@
 
 ### P0 — 제출물 필수 파일 2개 (제안서와 무관, 9/6 전 아무 때나 1시간)
 
-1. **루트 `README.md`** — 환경 구성 · 실행 명령(`docker compose up -d --build`) · **엔드포인트 `https://49.50.134.229.nip.io/answer`** · ttl 5분할 경로 · 재현 절차(`scripts/build_ontology.py` → `eval/run_gold_check.py`). 담당: 채권(또는 리드).
+1. **루트 `README.md`** — 환경 구성 · 실행 명령(`docker compose up -d --build`) · **엔드포인트 `https://<server-ip>.nip.io/answer`** · ttl 5분할 경로 · 재현 절차(`scripts/build_ontology.py` → `eval/run_gold_check.py`). 담당: 채권(또는 리드).
 2. **API 명세서** — `docs/API_SPEC.md` 또는 README §. `PROJECT.md` §7 의 표(GET /answer · 쿼리 `question_id`·`question` · 응답 5필드 string · 200 유지 · 60초 권장/300초 하드) + cURL + 응답 예시 그대로. 제안서 부록 D 와 같은 원고.
 3. **제출 채널 확인** — 주최 Organization Private Repo 주소. 받으면 `git remote add org …` 후 마감 전 push. 대용량(DB 263MB)은 클라우드 링크로.
 

@@ -3,7 +3,7 @@
 > **목적** — 이 문서 하나로 *무엇을 왜 그렇게 구성했는지* 이해할 수 있게 합니다.
 > 클라우드 네트워크부터 컨테이너 내부까지, 각 항목이 **어떤 개념이고 왜 그 값인지**를 적습니다.
 >
-> 구축일 **2026-08-16** · 엔드포인트 **`https://49.50.134.229.nip.io/answer`**
+> 구축일 **2026-08-16** · 엔드포인트 **`https://<server-ip>.nip.io/answer`**
 >
 > 🟡 **현재 상태: 정지(Stop)** — 2026-08-16 검증 완료 후 크레딧 절약을 위해 정지했습니다.
 > **재기동 데드라인 8/30 권장, 늦어도 9/5.** 9/7~9/20 은 정지 불가 구간입니다 (§12)
@@ -24,7 +24,7 @@
 ```
 [외부 사용자 / 평가단 / SSL 인증기관(Let's Encrypt)]
                      │
-            (공인 IP: 49.50.134.229)
+            (공인 IP: <server-ip>)
                      │
            [ VPC: 192.168.0.0/16 ]
                      │
@@ -134,7 +134,7 @@ VPC 네트워크를 목적에 맞게 쪼갠 세부 네트워크 구역입니다.
 - **요금제 (`시간 요금제`):** 서버 정지(Stop) 시 컴퓨팅 요금이 중단되어 크레딧 절약 가능.
   월 요금제는 할인 대신 정지 기간 제한(1회 90일)이 붙습니다
 - **사설 IP (`192.168.1.101`):** Subnet 내부 고정 사설 IP
-- **공인 IP (`49.50.134.229`):** `nip.io` 도메인 연결 및 SSL 인증서 발급에 사용되는 고유 공인 IP
+- **공인 IP (`<server-ip>`):** `nip.io` 도메인 연결 및 SSL 인증서 발급에 사용되는 고유 공인 IP
 - **스토리지 (`CB1 50GB`):** 기본 블록 스토리지. 주최측 권장은 20GB지만 상향했습니다 —
   평가 기간(9/7~9/20)은 정지 불가 구간이라 **증설 창구가 없기** 때문입니다 (§11 참조)
 - **인증키 (`mirae-api-key.pem`):** 관리자(root) 비밀번호 **복호화용** 비대칭 암호화 키
@@ -243,7 +243,7 @@ mirae-api-1     mirae-api:latest (452MB)  8000/tcp  ← 호스트에 노출 안 
 | `HYPERCLOVA_API_KEY` · `HYPERCLOVA_BASE_URL` | 원격 LLM 접속 정보 |
 | `PORT` · `HOST` | uvicorn 바인딩 |
 | `AGENT_READY` | 에이전트 완성 여부. 현재 `0` (더미 응답 표시) |
-| `SITE_ADDRESS` | `49.50.134.229.nip.io` — Caddy가 인증서를 발급받을 도메인 |
+| `SITE_ADDRESS` | `<server-ip>.nip.io` — Caddy가 인증서를 발급받을 도메인 |
 
 ---
 
@@ -257,14 +257,14 @@ Let's Encrypt는 **공인 DNS 이름**에만 인증서를 발급합니다. IP �
 `nip.io` 는 `<IP>.nip.io` 를 그 IP로 해석해 주는 공개 와일드카드 DNS입니다.
 
 ```
-49.50.134.229.nip.io  ──DNS 조회──▶  49.50.134.229
+<server-ip>.nip.io  ──DNS 조회──▶  <server-ip>
      (공인 DNS 이름)                    (우리 서버)
 ```
 
 발급 절차(HTTP-01 챌린지):
 
 ```
-① Caddy → Let's Encrypt : "49.50.134.229.nip.io 인증서 주세요"
+① Caddy → Let's Encrypt : "<server-ip>.nip.io 인증서 주세요"
 ② Let's Encrypt → 80번 포트 : "이 토큰을 그 주소에 띄워봐"     ← 🔴 80이 열려 있어야 함
 ③ Caddy가 토큰 응답 → 검증 통과
 ④ 인증서 발급 → mirae_caddy_data 볼륨에 저장
@@ -356,8 +356,8 @@ Let's Encrypt는 **공인 DNS 이름**에만 인증서를 발급합니다. IP �
 | "Security Monitoring 해지" | 신청한 적 없으면 해당 없음 |
 
 ```
-공인 IP 49.50.134.229 해지
-   └→ 49.50.134.229.nip.io 가 가리킬 곳이 없어짐
+공인 IP <server-ip> 해지
+   └→ <server-ip>.nip.io 가 가리킬 곳이 없어짐
    └→ 발급받은 인증서 무효
    └→ 제출물에 적을 엔드포인트 URL 소멸
 ```
@@ -420,7 +420,7 @@ Let's Encrypt는 **공인 DNS 이름**에만 인증서를 발급합니다. IP �
 
 ```bash
 # 접속
-ssh -i secrets/deploy_key -o UserKnownHostsFile=secrets/known_hosts root@49.50.134.229
+ssh -i secrets/deploy_key -o UserKnownHostsFile=secrets/known_hosts root@<server-ip>
 
 # 상태
 cd /opt/mirae && docker compose ps
@@ -434,8 +434,8 @@ cd /opt/mirae && git pull && docker compose up -d --build
 docker image prune -f               # 🔴 -a 는 쓰지 마세요 (사용 중 이미지까지 지움)
 
 # 밖에서 검증
-curl -s https://49.50.134.229.nip.io/health
-curl -sG "https://49.50.134.229.nip.io/answer" \
+curl -s https://<server-ip>.nip.io/health
+curl -sG "https://<server-ip>.nip.io/answer" \
   --data-urlencode "question_id=Q-001" --data-urlencode "question=테스트"
 ```
 

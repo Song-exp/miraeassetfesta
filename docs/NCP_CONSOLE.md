@@ -274,7 +274,7 @@ Console → 마이페이지 → 결제관리 → 한도 알림 설정
 
 ```
 공인 IP     : 000.000.000.000
-.pem 경로   : C:\Users\송정현\Downloads\xxxxx.pem
+.pem 경로   : C:\Users\<user>\Downloads\xxxxx.pem
 root 비번   : (5단계에서 확인한 것)
 ```
 

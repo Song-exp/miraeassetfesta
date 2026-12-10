@@ -50,7 +50,7 @@
 ### P0 (9/4 오전까지)
 1. **실행자 §3-1 지시 완료 확인**: 17R 커밋+결과 문서 → OFFICIAL-001 원인(`M:BASEPOP` 표식 유무로 슬롯 오탐 vs HCX 환각 컬럼 판정) → **실행 전 컬럼 존재 검증기**(테이블별 FROM/JOIN 스키마 대조, 없는 컬럼이면 재생성 1회·거절; AA19 도 같이) → OFFICIAL-002 이름 토큰 → `--code-only` 배포 → 멈춤.
 2. **리드 /chat 직접 실측** — 회귀 4건 중 OFFICIAL-001·002 회수 확인. 공식 예시 8 + 답변불가 5 + 교차 3 우선.
-3. **루트 `README.md` 생성** — 환경 구성·`docker compose up -d --build`·엔드포인트 `https://49.50.134.229.nip.io/answer`·ttl 5분할 경로·재현 절차(`scripts/build_ontology.py` → `eval/run_gold_check.py`). 30분. `docs/API_SPEC.md` 링크.
+3. **루트 `README.md` 생성** — 환경 구성·`docker compose up -d --build`·엔드포인트 `https://<server-ip>.nip.io/answer`·ttl 5분할 경로·재현 절차(`scripts/build_ontology.py` → `eval/run_gold_check.py`). 30분. `docs/API_SPEC.md` 링크.
 4. **주최 Organization Private Repo 주소 확인** → `git remote add org`. 대용량(DB 263MB)은 클라우드 링크.
 
 ### P1 (9/4)

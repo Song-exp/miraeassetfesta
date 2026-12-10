@@ -163,7 +163,7 @@ vocab: ["^(?!.*(?:구조|보수|수수료|환매|설정일|클래스|모펀드|�
    `325b94d` 로 git 추적 전환.
 3. **첫 배포 시도가 `exit 0` 으로 보고됐지만 실패였다** — `| tail` 파이프 때문에 tail 의
    종료코드가 나왔고, 실제로는 1단계 `Connection reset` 이었다. SSH 자체는 정상이었고
-   `Could not create directory '/c/Users/송정현/.ssh'` 는 한글 사용자명이 깨져 나는 경고일 뿐이다.
+   `Could not create directory '/c/Users/<user>/.ssh'` 는 한글 사용자명이 깨져 나는 경고일 뿐이다.
 
 ---
 

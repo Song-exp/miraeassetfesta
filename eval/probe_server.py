@@ -16,7 +16,7 @@ import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-DEFAULT_BASE = "https://49.50.134.229.nip.io"
+DEFAULT_BASE = "https://<server-ip>.nip.io"
 
 
 def ask(base: str, qid: str, question: str, timeout: int = 300) -> dict:

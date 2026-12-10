@@ -83,7 +83,7 @@ curl -s https://ifconfig.me
 
 ```
 공인 IP     : 000.000.000.000
-.pem 경로   : C:\Users\송정현\Downloads\xxxxx.pem
+.pem 경로   : C:\Users\<user>\Downloads\xxxxx.pem
 root 비번   : (콘솔에서 받은 것)
 ```
 
@@ -121,7 +121,7 @@ Let's Encrypt 주간 5회 한도 때문에, 원인을 모른 채 `up --build` �
 
 ## 5. 통과 기준 — ✅ **전부 통과 (2026-08-16)**
 
-**엔드포인트: `https://49.50.134.229.nip.io/answer`** — 제출물에 이 URL 이 들어갑니다.
+**엔드포인트: `https://<server-ip>.nip.io/answer`** — 제출물에 이 URL 이 들어갑니다.
 
 - [x] `docker compose up -d --build` 빌드 성공 — **첫 시도 성공**
 - [x] `docker compose logs caddy` 에 **`certificate obtained successfully`** — 첫 시도, 한도 미소모

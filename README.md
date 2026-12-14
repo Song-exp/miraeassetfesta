@@ -59,4 +59,5 @@ pytest -q                                  # DB가 필요한 항목은 없으면
 ## 데이터 & 라이선스
 - 주최 측 제공 데이터(`1.금융상품/`)와 이를 가공한 DB, **데이터에서 자동 생성되는 온톨로지 파일(`ontology/*.ttl`, `ontology/shared/*_auto.yaml`)은 대회 데이터 이용 조건에 따라 포함하지 않는다.** 커밋 이력에서도 제거했다. 데이터를 받으면 위 빌드 스크립트로 그대로 재생성된다.
 - 외부 수집 데이터의 출처·수집일·라이선스는 `data/external/holdings/SOURCES.md`에 정리했다.
+- 주최 측이 제시한 예시 문항(`eval/questions_official_sample.jsonl`)도 포함하지 않는다.
 - 노트북은 출력을 비운 상태로 둔다.

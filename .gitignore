@@ -142,3 +142,6 @@ server_check_last.json
 scratch_*.txt
 eval/*.json
 eval/*.txt
+
+# 주최 측 제공 예시 문항
+eval/questions_official_sample.jsonl

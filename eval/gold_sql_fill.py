@@ -145,6 +145,9 @@ def main():
     total = filled = 0
     for fn in FILES:
         path = os.path.join(ROOT, "eval", f"{fn}.jsonl")
+        if not os.path.exists(path):
+            print(f"{fn}: 파일 없음, 건너뜀 (주최 측 예시 문항은 저장소에 포함하지 않는다)")
+            continue
         out = []
         n_f = n_t = 0
         for line in open(path, encoding="utf-8"):
